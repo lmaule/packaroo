@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Db } from "./db/types";
 import { nextTip } from "./domain/tips";
 import type { Tab } from "./domain/tips";
@@ -14,6 +14,8 @@ import { useTheme } from "./ui/theme";
 import { TripList } from "./ui/TripList";
 import { TripView } from "./ui/TripView";
 import { useRepo } from "./ui/useRepo";
+import { ShareDialog } from "./ui/ShareDialog";
+import { useSync } from "./sync/useSync";
 import { useTripData } from "./ui/useTripData";
 
 export function App({ db }: { db?: Db }) {
@@ -23,8 +25,12 @@ export function App({ db }: { db?: Db }) {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [open, setOpen] = useState<Trip | null>(null);
   const [tab, setTab] = useState<Tab>("itinerary");
+  const [sharing, setSharing] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const data = useTripData(repo, open);
+  const [remoteVersion, setRemoteVersion] = useState(0);
+  const reloadAll = useRef(() => {});
+  const sync = useSync(state.status === "ready" ? state.db : null, () => reloadAll.current());
 
   const loadTrips = useCallback(async () => {
     if (repo) setTrips(await repo.listTrips());
@@ -33,10 +39,17 @@ export function App({ db }: { db?: Db }) {
     loadTrips();
   }, [loadTrips]);
 
+  reloadAll.current = () => {
+    void loadTrips();
+    data.reload();
+    setRemoteVersion((v) => v + 1);
+  };
+
   const tip = useMemo(() => (open ? nextTip({ startDate: open.startDate, ...data }) : null), [open, data]);
 
   const home = () => {
     setOpen(null);
+    setSharing(false);
     setSelected(null);
     setTab("itinerary");
   };
@@ -44,7 +57,8 @@ export function App({ db }: { db?: Db }) {
   return (
     <main className="relative h-screen overflow-hidden bg-land">
       <MapView stops={open ? data.stops : []} selectedId={selected} theme={theme} />
-      <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} />
+      <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} sync={sync} onShare={open && sync.email ? () => setSharing(true) : undefined} />
+      {sharing && open && <ShareDialog sync={sync} trip={open} onClose={() => setSharing(false)} />}
       <section aria-label="Trip planner" className="absolute bottom-6 left-6 top-[84px] flex w-[360px] max-w-[calc(100%-3rem)] flex-col rounded-[20px] bg-panel p-[22px] shadow-card">
         {state.status === "loading" && <p className="text-ink-soft">Opening your trips…</p>}
         {state.status === "error" && <p role="alert" className="text-accent">{state.message}</p>}
@@ -53,7 +67,7 @@ export function App({ db }: { db?: Db }) {
           <>
             {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} />}
             {tab !== "itinerary" && (
-              <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+              <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
                 {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} />}
                 {tab === "bookings" && <BookingsPanel repo={repo} trip={open} />}
                 {tab === "packing" && <PackingPanel repo={repo} trip={open} onChange={data.reload} />}
