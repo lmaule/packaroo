@@ -3,9 +3,11 @@ import { addDays, stopArrivals, tripDays } from "../domain/dates";
 import { searchPlaces } from "../domain/geocode";
 import { LEG_MODES, moveItem } from "../domain/trips";
 import type { Leg, LegMode, NewPlace, PlanItem, Stop, Trip, TripRepo } from "../domain/trips";
+import { BookingsPanel } from "./BookingsPanel";
 import { BudgetPanel } from "./BudgetPanel";
 import { IdeasPanel } from "./IdeasPanel";
 import { STOP_COLORS } from "./MapView";
+import { PackingPanel } from "./PackingPanel";
 
 interface Props {
   repo: TripRepo;
@@ -77,7 +79,7 @@ export function TripView({ repo, trip, stops, onChange, onSelect }: Props) {
                 className="rounded-xl border border-accent-tint p-3"
               >
                 <div className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 place-items-center rounded-full text-xs font-bold text-white" style={{ background: STOP_COLORS[i % STOP_COLORS.length] }} aria-hidden="true">{i + 1}</span>
+                  <span className="grid h-6 w-6 place-items-center rounded-full text-xs font-bold text-on-accent" style={{ background: STOP_COLORS[i % STOP_COLORS.length] }} aria-hidden="true">{i + 1}</span>
                   <button type="button" onClick={() => onSelect(s.id)} className="flex-1 text-left font-semibold">{s.place.name}</button>
                   <button type="button" aria-label={`Move ${s.place.name} up`} disabled={i === 0} onClick={() => moveStop(i, i - 1)} className="px-1 text-ink-soft disabled:opacity-30">↑</button>
                   <button type="button" aria-label={`Move ${s.place.name} down`} disabled={i === stops.length - 1} onClick={() => moveStop(i, i + 1)} className="px-1 text-ink-soft disabled:opacity-30">↓</button>
@@ -107,6 +109,8 @@ export function TripView({ repo, trip, stops, onChange, onSelect }: Props) {
         </ol>
       )}
       <IdeasPanel repo={repo} trip={trip} days={days.map((d) => d.date)} onChange={async () => setItems(await repo.listPlanItems(trip.id))} />
+      <BookingsPanel repo={repo} trip={trip} />
+      <PackingPanel repo={repo} trip={trip} />
       <BudgetPanel repo={repo} trip={trip} />
       {stops.length > 0 && <p className="text-sm text-ink-soft">Leaves {addDays(trip.startDate, stops.reduce((n, s) => n + s.nights, 0))}</p>}
     </div>

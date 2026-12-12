@@ -77,6 +77,26 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX idx_idea_trip ON idea(trip_id);
    CREATE INDEX idx_expense_trip ON expense(trip_id);`,
+  `CREATE TABLE packing_item (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     label TEXT NOT NULL,
+     checked INTEGER NOT NULL DEFAULT 0,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE booking (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     kind TEXT NOT NULL,
+     title TEXT NOT NULL,
+     date TEXT,
+     confirmation TEXT NOT NULL DEFAULT '',
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX idx_packing_trip ON packing_item(trip_id);
+   CREATE INDEX idx_booking_trip ON booking(trip_id);`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

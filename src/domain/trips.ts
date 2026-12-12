@@ -82,7 +82,9 @@ export class TripRepo {
   async createTrip(input: { title: string; startDate: string; homeCurrency?: string }): Promise<Trip> {
     const title = validateTitle(input.title);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startDate)) throw new Error("Pick a valid start date.");
-    const trip = { id: uuid(), title, startDate: input.startDate, homeCurrency: input.homeCurrency ?? "USD" };
+    const homeCurrency = (input.homeCurrency ?? "USD").trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(homeCurrency)) throw new Error("Currency must be a 3-letter code like EUR.");
+    const trip = { id: uuid(), title, startDate: input.startDate, homeCurrency };
     await this.db.execute("INSERT INTO trip (id, title, start_date, home_currency, updated_at) VALUES (?, ?, ?, ?, ?)", [
       trip.id, trip.title, trip.startDate, trip.homeCurrency, now(),
     ]);
