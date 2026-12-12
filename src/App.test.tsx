@@ -52,3 +52,40 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/tauri dev/);
   });
 });
+
+describe("ideas and budget", () => {
+  it("moves an idea to a day and totals a converted expense", async () => {
+    const user = userEvent.setup();
+    render(<App db={await createTestDb()} />);
+    await user.type(await screen.findByLabelText("Trip name"), "Euro");
+    await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await user.type(await screen.findByLabelText("Add a stop"), "Paris");
+    await user.click(await screen.findByRole("button", { name: /Paris/ }, { timeout: 2000 }));
+    await screen.findByRole("button", { name: "Remove Paris" });
+
+    await user.type(screen.getByLabelText("New idea"), "Louvre{Enter}");
+    await user.selectOptions(await screen.findByLabelText("Add Louvre to a day"), screen.getAllByRole("option", { name: /^2\d{3}-/ })[0]);
+    await waitFor(() => expect(screen.queryByLabelText("Add Louvre to a day")).not.toBeInTheDocument());
+    expect(screen.getByText("Louvre")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Expense"), "Hotel");
+    await user.type(screen.getByLabelText("Amount"), "100");
+    await user.clear(screen.getByLabelText("Currency"));
+    await user.type(screen.getByLabelText("Currency"), "EUR");
+    await user.clear(screen.getByLabelText(/^Rate/));
+    await user.type(screen.getByLabelText(/^Rate/), "1.1");
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(await screen.findByText(/Total spent/)).toHaveTextContent("$110.00");
+  });
+
+  it("shows a validation error for a bad amount", async () => {
+    const user = userEvent.setup();
+    render(<App db={await createTestDb()} />);
+    await user.type(await screen.findByLabelText("Trip name"), "T");
+    await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await user.type(await screen.findByLabelText("Expense"), "Snack");
+    await user.type(screen.getByLabelText("Amount"), "abc");
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(await screen.findByText(/amount like 12.50/i)).toBeInTheDocument();
+  });
+});

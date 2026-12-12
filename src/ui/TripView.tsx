@@ -3,6 +3,8 @@ import { addDays, stopArrivals, tripDays } from "../domain/dates";
 import { searchPlaces } from "../domain/geocode";
 import { LEG_MODES, moveItem } from "../domain/trips";
 import type { Leg, LegMode, NewPlace, PlanItem, Stop, Trip, TripRepo } from "../domain/trips";
+import { BudgetPanel } from "./BudgetPanel";
+import { IdeasPanel } from "./IdeasPanel";
 import { STOP_COLORS } from "./MapView";
 
 interface Props {
@@ -104,6 +106,8 @@ export function TripView({ repo, trip, stops, onChange, onSelect }: Props) {
           })}
         </ol>
       )}
+      <IdeasPanel repo={repo} trip={trip} days={days.map((d) => d.date)} onChange={async () => setItems(await repo.listPlanItems(trip.id))} />
+      <BudgetPanel repo={repo} trip={trip} />
       {stops.length > 0 && <p className="text-sm text-ink-soft">Leaves {addDays(trip.startDate, stops.reduce((n, s) => n + s.nights, 0))}</p>}
     </div>
   );

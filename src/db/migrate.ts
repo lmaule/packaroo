@@ -55,6 +55,28 @@ const MIGRATIONS: string[] = [
      deleted INTEGER NOT NULL DEFAULT 0,
      UNIQUE (from_stop_id, to_stop_id)
    );`,
+  `CREATE TABLE idea (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     title TEXT NOT NULL,
+     notes TEXT NOT NULL DEFAULT '',
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE expense (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     description TEXT NOT NULL,
+     category TEXT NOT NULL,
+     amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+     currency TEXT NOT NULL,
+     rate REAL NOT NULL CHECK (rate > 0),
+     home_minor INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX idx_idea_trip ON idea(trip_id);
+   CREATE INDEX idx_expense_trip ON expense(trip_id);`,
 ];
 
 export async function migrate(db: Db): Promise<void> {
