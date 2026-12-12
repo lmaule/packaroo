@@ -1,4 +1,4 @@
-import { addDays, stopArrivals, tripDays } from "./dates";
+import { addDays, formatDate, formatRange, stopArrivals, tripDays } from "./dates";
 
 describe("dates", () => {
   it("adds days across month and leap-year boundaries", () => {
@@ -24,5 +24,10 @@ describe("dates", () => {
   });
   it("returns no days without stops", () => {
     expect(tripDays("2027-05-01", [])).toEqual([]);
+  });
+  it("formats friendly dates", () => {
+    expect(formatDate("2027-08-01", "en-GB")).toBe("Sun 1 Aug");
+    expect(formatRange("2027-08-01", "2027-08-05", "en-GB")).toBe("1 Aug – 5 Aug");
+    expect(formatRange("2027-08-01", "2027-08-01", "en-GB")).toBe("1 Aug");
   });
 });

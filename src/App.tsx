@@ -1,49 +1,69 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Db } from "./db/types";
-import type { Stop, Trip } from "./domain/trips";
+import { nextTip } from "./domain/tips";
+import type { Tab } from "./domain/tips";
+import type { Trip } from "./domain/trips";
+import { Assistant } from "./ui/Assistant";
+import { BookingsPanel } from "./ui/BookingsPanel";
+import { BudgetPanel } from "./ui/BudgetPanel";
+import { IdeasPanel } from "./ui/IdeasPanel";
 import { MapView } from "./ui/MapView";
+import { Nav } from "./ui/Nav";
+import { PackingPanel } from "./ui/PackingPanel";
+import { useTheme } from "./ui/theme";
 import { TripList } from "./ui/TripList";
 import { TripView } from "./ui/TripView";
 import { useRepo } from "./ui/useRepo";
+import { useTripData } from "./ui/useTripData";
 
 export function App({ db }: { db?: Db }) {
   const state = useRepo(db);
+  const repo = state.status === "ready" ? state.repo : null;
+  const [theme, toggleTheme] = useTheme();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [open, setOpen] = useState<Trip | null>(null);
-  const [stops, setStops] = useState<Stop[]>([]);
+  const [tab, setTab] = useState<Tab>("itinerary");
   const [selected, setSelected] = useState<string | null>(null);
+  const data = useTripData(repo, open);
 
-  const reload = useCallback(async () => {
-    if (state.status !== "ready") return;
-    setTrips(await state.repo.listTrips());
-    if (open) setStops(await state.repo.listStops(open.id));
-  }, [state, open]);
-
+  const loadTrips = useCallback(async () => {
+    if (repo) setTrips(await repo.listTrips());
+  }, [repo]);
   useEffect(() => {
-    reload();
-  }, [reload]);
+    loadTrips();
+  }, [loadTrips]);
+
+  const tip = useMemo(() => (open ? nextTip({ startDate: open.startDate, ...data }) : null), [open, data]);
+
+  const home = () => {
+    setOpen(null);
+    setSelected(null);
+    setTab("itinerary");
+  };
 
   return (
     <main className="relative h-screen overflow-hidden bg-land">
-      <MapView stops={stops} selectedId={selected} />
-      <section aria-label="Trip planner" className="absolute bottom-4 left-4 top-4 flex w-[400px] max-w-[calc(100%-2rem)] flex-col gap-4 rounded-2xl bg-panel p-5 shadow-xl">
-        <header className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Waymark</h1>
-          {open && (
-            <button type="button" onClick={() => { setOpen(null); setStops([]); setSelected(null); }} className="text-sm font-semibold text-accent">
-              All trips
-            </button>
-          )}
-        </header>
+      <MapView stops={open ? data.stops : []} selectedId={selected} theme={theme} />
+      <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} />
+      <section aria-label="Trip planner" className="absolute bottom-6 left-6 top-[84px] flex w-[360px] max-w-[calc(100%-3rem)] flex-col rounded-[20px] bg-panel p-[22px] shadow-card">
         {state.status === "loading" && <p className="text-ink-soft">Opening your trips…</p>}
         {state.status === "error" && <p role="alert" className="text-accent">{state.message}</p>}
-        {state.status === "ready" &&
-          (open ? (
-            <TripView repo={state.repo} trip={open} stops={stops} onChange={reload} onSelect={setSelected} />
-          ) : (
-            <TripList repo={state.repo} trips={trips} onChange={reload} onOpen={setOpen} />
-          ))}
+        {repo && !open && <TripList repo={repo} trips={trips} onChange={loadTrips} onOpen={(t) => { setOpen(t); setTab("itinerary"); }} />}
+        {repo && open && (
+          <>
+            {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} />}
+            {tab !== "itinerary" && (
+              <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+                {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} />}
+                {tab === "bookings" && <BookingsPanel repo={repo} trip={open} />}
+                {tab === "packing" && <PackingPanel repo={repo} trip={open} onChange={data.reload} />}
+                {tab === "budget" && <BudgetPanel repo={repo} trip={open} />}
+              </div>
+            )}
+          </>
+        )}
       </section>
+      {tip && <Assistant tip={tip} onGo={setTab} />}
     </main>
   );
 }

@@ -1,69 +1,71 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+// maplibre 6 ships its worker as a separate file; bundlers cannot find it on their own, so hand it over explicitly.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature } from "geojson";
 import type { Stop } from "../domain/trips";
+import { loadStyle } from "./mapStyle";
+import type { Theme } from "./theme";
 
-export const STOP_COLORS = ["#C2410C", "#B45309", "#9A3412", "#BE123C", "#7C2D12", "#A16207", "#9F1239", "#78350F"];
+maplibregl.setWorkerUrl(workerUrl);
 
-const style: maplibregl.StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  // Warm the standard tiles toward the Sunset palette.
-  layers: [{ id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.35, "raster-hue-rotate": 18, "raster-brightness-min": 0.1 } }],
-};
-
-export function MapView({ stops, selectedId }: { stops: Stop[]; selectedId: string | null }) {
+export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedId: string | null; theme: Theme }) {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<maplibregl.Map | null>(null);
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
 
   useEffect(() => {
-    if (!el.current) return;
-    const m = new maplibregl.Map({ container: el.current, style, center: [10, 30], zoom: 1.6, attributionControl: { compact: true } });
-    map.current = m;
-    return () => m.remove();
-  }, []);
+    const ctl = new AbortController();
+    let created: maplibregl.Map | null = null;
+    loadStyle(theme, ctl.signal).then((style) => {
+      if (ctl.signal.aborted || !el.current) return;
+      created = new maplibregl.Map({ container: el.current, style, center: [10, 30], zoom: 1.6, attributionControl: { compact: true } });
+      created.on("load", () => setMap(created));
+    });
+    return () => {
+      ctl.abort();
+      setMap(null);
+      created?.remove();
+    };
+  }, [theme]);
 
   useEffect(() => {
-    const m = map.current;
-    if (!m) return;
+    if (!map) return;
     markers.current.forEach((k) => k.remove());
     markers.current = stops.map((s, i) => {
       const pin = document.createElement("div");
       pin.textContent = String(i + 1);
       pin.setAttribute("aria-hidden", "true");
-      pin.className =
-        "grid h-8 w-8 place-items-center rounded-full border-2 border-white text-sm font-bold text-white shadow-md " +
-        (s.id === selectedId ? "scale-125" : "");
-      pin.style.background = STOP_COLORS[i % STOP_COLORS.length];
-      return new maplibregl.Marker({ element: pin }).setLngLat([s.place.lon, s.place.lat]).addTo(m);
+      pin.style.cssText =
+        "display:grid;place-items:center;width:30px;height:30px;border-radius:999px;border:2px solid #fff;color:#fff;font:700 13px var(--font-sans);box-shadow:0 2px 8px rgba(43,23,16,.35);transition:transform .15s;background:#C2410C;" +
+        (s.id === selectedId ? "transform:scale(1.25);" : "");
+      return new maplibregl.Marker({ element: pin }).setLngLat([s.place.lon, s.place.lat]).addTo(map);
     });
     const coords = stops.map((s) => [s.place.lon, s.place.lat] as [number, number]);
-    const draw = () => {
-      const data: Feature = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } };
-      const src = m.getSource("route") as maplibregl.GeoJSONSource | undefined;
-      if (src) src.setData(data);
-      else {
-        m.addSource("route", { type: "geojson", data });
-        m.addLayer({ id: "route", type: "line", source: "route", paint: { "line-color": "#C2410C", "line-width": 3, "line-dasharray": [2, 1.5] } });
-      }
-    };
-    if (m.isStyleLoaded()) draw();
-    else m.once("load", draw);
+    const data: Feature = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } };
+    const src = map.getSource("route") as maplibregl.GeoJSONSource | undefined;
+    if (src) src.setData(data);
+    else {
+      map.addSource("route", { type: "geojson", data });
+      map.addLayer({
+        id: "route",
+        type: "line",
+        source: "route",
+        layout: { "line-cap": "round" },
+        paint: { "line-color": "#C2410C", "line-width": 3, "line-dasharray": [1, 2] },
+      });
+    }
     if (coords.length > 0) {
       const b = coords.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-      m.fitBounds(b, { padding: { top: 80, bottom: 80, left: 440, right: 80 }, maxZoom: 9, duration: 600 });
+      map.fitBounds(b, { padding: { top: 100, bottom: 100, left: 460, right: 100 }, maxZoom: 9, duration: 600 });
     }
-  }, [stops, selectedId]);
+  }, [map, stops, selectedId]);
 
-  return <div ref={el} className="absolute inset-0 bg-water" role="img" aria-label="Map of the trip route" />;
+  // maplibre styles its container as position:relative, so the absolute wrapper must be a separate element.
+  return (
+    <div className="absolute inset-0 bg-water" role="img" aria-label="Map of the trip route">
+      <div ref={el} style={{ width: "100%", height: "100%" }} />
+    </div>
+  );
 }

@@ -116,3 +116,10 @@ describe("home currency", () => {
     await expect(repo.createTrip({ title: "x", startDate: "2027-05-01", homeCurrency: "pounds" })).rejects.toThrow(/currency/i);
   });
 });
+
+describe("migrate", () => {
+  it("is safe to call twice at once", async () => {
+    const { db } = await setup();
+    await Promise.all([migrate(db), migrate(db)]);
+  });
+});

@@ -99,7 +99,19 @@ const MIGRATIONS: string[] = [
    CREATE INDEX idx_booking_trip ON booking(trip_id);`,
 ];
 
-export async function migrate(db: Db): Promise<void> {
+const inFlight = new WeakMap<Db, Promise<void>>();
+
+/** Brings the database up to date. Concurrent calls for the same database share one run, so tables are never created twice. */
+export function migrate(db: Db): Promise<void> {
+  let run = inFlight.get(db);
+  if (!run) {
+    run = runMigrations(db);
+    inFlight.set(db, run);
+  }
+  return run;
+}
+
+async function runMigrations(db: Db): Promise<void> {
   const [row] = await db.select<{ user_version: number }>("PRAGMA user_version");
   const current = row?.user_version ?? 0;
   for (let v = current; v < MIGRATIONS.length; v++) {

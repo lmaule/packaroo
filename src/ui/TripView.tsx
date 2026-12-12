@@ -1,123 +1,127 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import { addDays, stopArrivals, tripDays } from "../domain/dates";
+import { Fragment, useRef, useState } from "react";
+import { addDays, formatDate, formatRange, stopArrivals, tripDays } from "../domain/dates";
 import { searchPlaces } from "../domain/geocode";
 import { LEG_MODES, moveItem } from "../domain/trips";
 import type { Leg, LegMode, NewPlace, PlanItem, Stop, Trip, TripRepo } from "../domain/trips";
-import { BookingsPanel } from "./BookingsPanel";
-import { BudgetPanel } from "./BudgetPanel";
-import { IdeasPanel } from "./IdeasPanel";
-import { STOP_COLORS } from "./MapView";
-import { PackingPanel } from "./PackingPanel";
+import type { TripData } from "./useTripData";
 
 interface Props {
   repo: TripRepo;
   trip: Trip;
-  stops: Stop[];
-  onChange: () => void;
+  data: TripData;
+  selected: string | null;
   onSelect: (stopId: string | null) => void;
 }
 
-export function TripView({ repo, trip, stops, onChange, onSelect }: Props) {
-  const [items, setItems] = useState<PlanItem[]>([]);
-  const [legs, setLegs] = useState<Leg[]>([]);
+const MODE_LABEL: Record<LegMode, string> = { flight: "Flight", train: "Train", bus: "Bus", car: "Car", ferry: "Ferry", walk: "Walk", other: "Other" };
+
+export function TripView({ repo, trip, data, selected, onSelect }: Props) {
+  const { stops, items, legs, reload } = data;
   const [dragStop, setDragStop] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    repo.listPlanItems(trip.id).then(setItems, (e) => setError(String(e)));
-    repo.listLegs(trip.id).then(setLegs, (e) => setError(String(e)));
-  }, [repo, trip.id]);
-
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     try {
-      await fn();
+      const out = await fn();
       setError(null);
-      onChange();
-      setItems(await repo.listPlanItems(trip.id));
-      setLegs(await repo.listLegs(trip.id));
+      await reload();
+      return out;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
+      return undefined;
     }
   };
 
   const arrivals = stopArrivals(trip.startDate, stops);
   const days = tripDays(trip.startDate, stops);
-  const moveStop = (from: number, to: number) =>
-    run(() => repo.reorderStops(trip.id, moveItem(stops, from, to).map((s) => s.id)));
+  const totalNights = stops.reduce((n, s) => n + s.nights, 0);
+  const moveStop = (from: number, to: number) => run(() => repo.reorderStops(trip.id, moveItem(stops, from, to).map((s) => s.id)));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-      <h2 className="text-lg font-bold">{trip.title}</h2>
-      {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
-      <PlaceSearch onPick={(p) => run(() => repo.addStop(trip.id, p, 2))} />
-      {stops.length === 0 ? (
-        <p className="text-ink-soft">Search for a city to add your first stop.</p>
-      ) : (
-        <ol className="flex flex-col gap-4">
-          {stops.map((s, i) => {
-            const stopDays = days.filter((d) => d.stopId === s.id);
-            return (
-              <Fragment key={s.id}>
-              {i > 0 && (
-                <LegRow
-                  from={stops[i - 1]}
-                  to={s}
-                  leg={legs.find((l) => l.fromStopId === stops[i - 1].id && l.toStopId === s.id)}
-                  onSet={(mode) => run(() => (mode ? repo.setLeg(trip.id, stops[i - 1].id, s.id, mode) : repo.clearLeg(stops[i - 1].id, s.id)))}
-                />
-              )}
-              <li
-                draggable
-                onDragStart={() => setDragStop(s.id)}
-                onDragEnd={() => setDragStop(null)}
-                onDragOver={(e) => dragStop && e.preventDefault()}
-                onDrop={() => {
-                  const from = stops.findIndex((x) => x.id === dragStop);
-                  setDragStop(null);
-                  if (from !== -1 && from !== i) moveStop(from, i);
-                }}
-                className="rounded-xl border border-accent-tint p-3"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 place-items-center rounded-full text-xs font-bold text-on-accent" style={{ background: STOP_COLORS[i % STOP_COLORS.length] }} aria-hidden="true">{i + 1}</span>
-                  <button type="button" onClick={() => onSelect(s.id)} className="flex-1 text-left font-semibold">{s.place.name}</button>
-                  <button type="button" aria-label={`Move ${s.place.name} up`} disabled={i === 0} onClick={() => moveStop(i, i - 1)} className="px-1 text-ink-soft disabled:opacity-30">↑</button>
-                  <button type="button" aria-label={`Move ${s.place.name} down`} disabled={i === stops.length - 1} onClick={() => moveStop(i, i + 1)} className="px-1 text-ink-soft disabled:opacity-30">↓</button>
-                  <button type="button" aria-label={`Remove ${s.place.name}`} onClick={() => run(() => repo.removeStop(s.id))} className="px-2 text-ink-soft">✕</button>
-                </div>
-                <div className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
-                  <span>Arrive {arrivals.get(s.id)}</span>
-                  <label className="ml-auto flex items-center gap-1">
-                    Nights
-                    <input type="number" min={0} max={365} value={s.nights} aria-label={`Nights in ${s.place.name}`}
-                      onChange={(e) => run(() => repo.setNights(s.id, Number(e.target.value)))}
-                      className="w-16 rounded-lg border border-ink-soft/40 px-2 py-1 text-ink" />
-                  </label>
-                </div>
-                <ul className="mt-3 flex flex-col gap-2">
-                  {stopDays.map((d) => (
-                    <DayRow key={d.date} date={d.date} items={items.filter((it) => it.date === d.date)}
-                      onAdd={(title) => run(() => repo.addPlanItem(trip.id, d.date, title))}
-                      onRemove={(id) => run(() => repo.removePlanItem(id))}
-                      onMove={(itemId, beforeId) => run(() => repo.movePlanItem(trip.id, itemId, d.date, beforeId))} />
-                  ))}
-                </ul>
-              </li>
-              </Fragment>
-            );
-          })}
-        </ol>
-      )}
-      <IdeasPanel repo={repo} trip={trip} days={days.map((d) => d.date)} onChange={async () => setItems(await repo.listPlanItems(trip.id))} />
-      <BookingsPanel repo={repo} trip={trip} />
-      <PackingPanel repo={repo} trip={trip} />
-      <BudgetPanel repo={repo} trip={trip} />
-      {stops.length > 0 && <p className="text-sm text-ink-soft">Leaves {addDays(trip.startDate, stops.reduce((n, s) => n + s.nights, 0))}</p>}
-    </div>
+    <>
+      <header className="mb-3">
+        <p className="eyebrow">
+          {stops.length === 0 ? "Starts " + formatDate(trip.startDate) : `${days.length} days · ${stops.length} ${stops.length === 1 ? "stop" : "stops"}`}
+        </p>
+        <h2 className="mt-1 text-[22px] font-bold leading-tight">{trip.title}</h2>
+      </header>
+      {error && <p role="alert" className="mb-2 text-sm font-semibold text-accent">{error}</p>}
+      <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+        {stops.length === 0 ? (
+          <p className="text-sm text-ink-soft">Add a city to start building your route. It appears on the map straight away.</p>
+        ) : (
+          <ol className="flex flex-col">
+            {stops.map((s, i) => {
+              const open = selected === s.id;
+              const end = addDays(arrivals.get(s.id)!, s.nights);
+              return (
+                <Fragment key={s.id}>
+                  {i > 0 && (
+                    <LegRow from={stops[i - 1]} to={s} leg={legs.find((l) => l.fromStopId === stops[i - 1].id && l.toStopId === s.id)}
+                      onSet={(mode) => run(() => (mode ? repo.setLeg(trip.id, stops[i - 1].id, s.id, mode) : repo.clearLeg(stops[i - 1].id, s.id)))} />
+                  )}
+                  <li
+                    draggable
+                    onDragStart={() => setDragStop(s.id)}
+                    onDragEnd={() => setDragStop(null)}
+                    onDragOver={(e) => dragStop && e.preventDefault()}
+                    onDrop={() => {
+                      const from = stops.findIndex((x) => x.id === dragStop);
+                      setDragStop(null);
+                      if (from !== -1 && from !== i) moveStop(from, i);
+                    }}
+                    className={"group rounded-2xl px-2 py-2 " + (open ? "bg-field" : "")}
+                  >
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => onSelect(open ? null : s.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        <span className="num">{i + 1}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[15px] font-semibold">{s.place.name}</span>
+                          <span className="block text-[13px] text-ink-soft">
+                            {formatRange(arrivals.get(s.id)!, end)} · {s.nights} {s.nights === 1 ? "night" : "nights"}
+                          </span>
+                        </span>
+                      </button>
+                      <span className="flex opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                        <button type="button" className="btn btn-quiet" aria-label={`Move ${s.place.name} up`} disabled={i === 0} onClick={() => moveStop(i, i - 1)}>↑</button>
+                        <button type="button" className="btn btn-quiet" aria-label={`Move ${s.place.name} down`} disabled={i === stops.length - 1} onClick={() => moveStop(i, i + 1)}>↓</button>
+                        <button type="button" className="btn btn-quiet" aria-label={`Remove ${s.place.name}`} onClick={() => run(() => repo.removeStop(s.id))}>✕</button>
+                      </span>
+                    </div>
+                    {open && (
+                      <div className="mt-3 flex flex-col gap-3 pl-[52px]">
+                        <label className="flex items-center gap-2 text-sm text-ink-soft">
+                          Nights
+                          <input type="number" min={0} max={365} value={s.nights} aria-label={`Nights in ${s.place.name}`} onChange={(e) => run(() => repo.setNights(s.id, Number(e.target.value)))} className="field !w-20 !bg-panel" />
+                        </label>
+                        {days.filter((d) => d.stopId === s.id).map((d) => (
+                          <DayBlock key={d.date} date={d.date} items={items.filter((it) => it.date === d.date)}
+                            onAdd={(title) => run(() => repo.addPlanItem(trip.id, d.date, title))}
+                            onRemove={(id) => run(() => repo.removePlanItem(id))}
+                            onMove={(itemId, beforeId) => run(() => repo.movePlanItem(trip.id, itemId, d.date, beforeId))} />
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ol>
+        )}
+        {stops.length > 0 && <p className="mt-3 px-2 text-sm text-ink-soft">Leaves {formatDate(addDays(trip.startDate, totalNights))}</p>}
+      </div>
+      <div className="mt-3 flex flex-col gap-2">
+        {adding && <PlaceSearch onPick={async (p) => { const s = await run(() => repo.addStop(trip.id, p, 2)); if (s) { onSelect(s.id); setAdding(false); } }} />}
+        <button type="button" onClick={() => setAdding((a) => !a)} className="btn btn-primary">{adding ? "Cancel" : "Add a stop"}</button>
+      </div>
+    </>
   );
 }
 
-function DayRow({ date, items, onAdd, onRemove, onMove }: { date: string; items: PlanItem[]; onAdd: (t: string) => void; onRemove: (id: string) => void; onMove: (itemId: string, beforeId: string | null) => void }) {
+function DayBlock({ date, items, onAdd, onRemove, onMove }: {
+  date: string; items: PlanItem[]; onAdd: (t: string) => void; onRemove: (id: string) => void; onMove: (itemId: string, beforeId: string | null) => void;
+}) {
   const [text, setText] = useState("");
   const drop = (e: React.DragEvent, beforeId: string | null) => {
     const id = e.dataTransfer.getData("text/plain");
@@ -127,22 +131,34 @@ function DayRow({ date, items, onAdd, onRemove, onMove }: { date: string; items:
     onMove(id.slice(5), beforeId);
   };
   return (
-    <li onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, null)}>
-      <p className="text-sm font-semibold">{date}</p>
+    <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, null)}>
+      <p className="eyebrow mb-1 normal-case tracking-normal">{formatDate(date)}</p>
       <ul>
         {items.map((it) => (
           <li key={it.id} draggable onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", `plan:${it.id}`); }}
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, it.id)}
-            className="flex cursor-grab items-center justify-between py-0.5 text-sm">
-            {it.title}
-            <button type="button" aria-label={`Remove ${it.title}`} onClick={() => onRemove(it.id)} className="px-2 text-ink-soft">✕</button>
+            className="group/item flex cursor-grab items-center justify-between rounded-lg py-1 text-sm">
+            <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />{it.title}</span>
+            <button type="button" aria-label={`Remove ${it.title}`} onClick={() => onRemove(it.id)} className="btn btn-quiet opacity-0 focus-visible:opacity-100 group-hover/item:opacity-100">✕</button>
           </li>
         ))}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onAdd(text); setText(""); } }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add something to do" aria-label={`Add to ${date}`}
-          className="w-full rounded-lg border border-ink-soft/30 px-2 py-1 text-sm" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add something to do" aria-label={`Add to ${formatDate(date)}`} className="field !bg-panel !py-2 text-sm" style={{ borderColor: "var(--color-line)" }} />
       </form>
+    </div>
+  );
+}
+
+function LegRow({ from, to, leg, onSet }: { from: Stop; to: Stop; leg: Leg | undefined; onSet: (mode: LegMode | null) => void }) {
+  return (
+    <li className="flex items-center gap-2 py-1 pl-[28px] text-[13px] text-ink-soft" aria-label={`Travel from ${from.place.name} to ${to.place.name}`}>
+      <span aria-hidden="true" className="ml-[1px] h-5 w-px bg-line" />
+      <select value={leg?.mode ?? ""} onChange={(e) => onSet((e.target.value || null) as LegMode | null)}
+        aria-label={`Transport from ${from.place.name} to ${to.place.name}`} className="cursor-pointer rounded-full border-0 bg-transparent px-2 py-1 text-[13px] text-ink-soft hover:bg-field">
+        <option value="">How do you get there?</option>
+        {LEG_MODES.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
+      </select>
     </li>
   );
 }
@@ -169,39 +185,20 @@ function PlaceSearch({ onPick }: { onPick: (p: NewPlace) => void }) {
 
   return (
     <div>
-      <label className="flex flex-col gap-1 text-sm font-semibold">
-        Add a stop
-        <input value={q} onChange={(e) => onInput(e.target.value)} placeholder="Search for a city or place" className="rounded-lg border border-ink-soft/40 px-3 py-2 font-normal" />
+      <label className="label">Add a stop
+        <input autoFocus value={q} onChange={(e) => onInput(e.target.value)} placeholder="Search for a city or place" className="field" />
       </label>
       {msg && <p className="mt-1 text-sm text-ink-soft">{msg}</p>}
-      <ul className="mt-1">
+      <ul className="mt-1 max-h-48 overflow-y-auto">
         {results.map((p) => (
           <li key={`${p.providerId}-${p.lat}-${p.lon}`}>
             <button type="button" onClick={() => { onPick(p); setQ(""); setResults([]); }} className="w-full rounded-lg px-3 py-2 text-left hover:bg-accent-tint">
-              <span className="font-semibold">{p.name}</span>
-              {p.address && <span className="block text-sm text-ink-soft">{p.address}</span>}
+              <span className="block text-sm font-semibold">{p.name}</span>
+              {p.address && <span className="block text-[13px] text-ink-soft">{p.address}</span>}
             </button>
           </li>
         ))}
       </ul>
     </div>
-  );
-}
-
-const MODE_LABEL: Record<LegMode, string> = { flight: "Flight", train: "Train", bus: "Bus", car: "Car", ferry: "Ferry", walk: "Walk", other: "Other" };
-
-function LegRow({ from, to, leg, onSet }: { from: Stop; to: Stop; leg: Leg | undefined; onSet: (mode: LegMode | null) => void }) {
-  return (
-    <li className="flex items-center gap-2 pl-8 text-sm text-ink-soft" aria-label={`Travel from ${from.place.name} to ${to.place.name}`}>
-      <span aria-hidden="true">↓</span>
-      <label className="flex items-center gap-2">
-        Travel by
-        <select value={leg?.mode ?? ""} onChange={(e) => onSet((e.target.value || null) as LegMode | null)}
-          aria-label={`Transport from ${from.place.name} to ${to.place.name}`} className="rounded-lg border border-ink-soft/40 px-2 py-1 text-ink">
-          <option value="">Not set</option>
-          {LEG_MODES.map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
-        </select>
-      </label>
-    </li>
   );
 }
