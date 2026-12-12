@@ -1,0 +1,58 @@
+import type { Db } from "./types";
+
+// Every synced table carries a uuid id, updated_at (ms) and a deleted flag, so Phase 2 sync needs no schema rewrite.
+const MIGRATIONS: string[] = [
+  `CREATE TABLE trip (
+     id TEXT PRIMARY KEY,
+     title TEXT NOT NULL,
+     start_date TEXT NOT NULL,
+     home_currency TEXT NOT NULL DEFAULT 'USD',
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE place (
+     id TEXT PRIMARY KEY,
+     provider_id TEXT,
+     name TEXT NOT NULL,
+     lat REAL NOT NULL,
+     lon REAL NOT NULL,
+     category TEXT,
+     address TEXT,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE stop (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     place_id TEXT NOT NULL REFERENCES place(id),
+     nights INTEGER NOT NULL CHECK (nights >= 0),
+     position INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE TABLE plan_item (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     date TEXT NOT NULL,
+     title TEXT NOT NULL,
+     start_time TEXT,
+     notes TEXT NOT NULL DEFAULT '',
+     position INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX idx_stop_trip ON stop(trip_id);
+   CREATE INDEX idx_plan_item_trip_date ON plan_item(trip_id, date);`,
+];
+
+export async function migrate(db: Db): Promise<void> {
+  const [row] = await db.select<{ user_version: number }>("PRAGMA user_version");
+  const current = row?.user_version ?? 0;
+  for (let v = current; v < MIGRATIONS.length; v++) {
+    for (const stmt of MIGRATIONS[v].split(";").map((s) => s.trim()).filter(Boolean)) {
+      await db.execute(stmt);
+    }
+    // PRAGMA does not accept bound parameters; v is a trusted loop counter.
+    await db.execute(`PRAGMA user_version = ${v + 1}`);
+  }
+}
