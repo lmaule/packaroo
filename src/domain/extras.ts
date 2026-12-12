@@ -1,0 +1,107 @@
+import type { Db } from "../db/types";
+import { validateTitle } from "./trips";
+
+export const EXPENSE_CATEGORIES = ["stay", "transport", "food", "activities", "shopping", "other"] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export interface Idea {
+  id: string;
+  tripId: string;
+  title: string;
+  notes: string;
+}
+export interface Expense {
+  id: string;
+  tripId: string;
+  description: string;
+  category: ExpenseCategory;
+  amountMinor: number;
+  currency: string;
+  rate: number;
+  homeMinor: number;
+}
+
+/** Parses a user-typed decimal amount like "12.50" into minor units (cents). Rejects anything else. */
+export function parseAmount(text: string): number {
+  const t = text.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error("Enter an amount like 12.50.");
+  const minor = Math.round(Number(t) * 100);
+  if (minor <= 0) throw new Error("The amount must be more than zero.");
+  return minor;
+}
+
+export function formatMinor(minor: number, currency: string): string {
+  return new Intl.NumberFormat("en", { style: "currency", currency }).format(minor / 100);
+}
+
+export function totalsByCategory(expenses: Expense[]): { total: number; byCategory: Partial<Record<ExpenseCategory, number>> } {
+  const byCategory: Partial<Record<ExpenseCategory, number>> = {};
+  let total = 0;
+  for (const e of expenses) {
+    total += e.homeMinor;
+    byCategory[e.category] = (byCategory[e.category] ?? 0) + e.homeMinor;
+  }
+  return { total, byCategory };
+}
+
+const now = () => Date.now();
+
+export class ExtrasRepo {
+  constructor(private db: Db) {}
+
+  async listIdeas(tripId: string): Promise<Idea[]> {
+    const rows = await this.db.select<{ id: string; trip_id: string; title: string; notes: string }>(
+      "SELECT id, trip_id, title, notes FROM idea WHERE trip_id = ? AND deleted = 0 ORDER BY rowid",
+      [tripId],
+    );
+    return rows.map((r) => ({ id: r.id, tripId: r.trip_id, title: r.title, notes: r.notes }));
+  }
+
+  async addIdea(tripId: string, title: string, notes = ""): Promise<Idea> {
+    const clean = validateTitle(title);
+    const id = crypto.randomUUID();
+    await this.db.execute("INSERT INTO idea (id, trip_id, title, notes, updated_at) VALUES (?, ?, ?, ?, ?)", [id, tripId, clean, notes, now()]);
+    return { id, tripId, title: clean, notes };
+  }
+
+  async removeIdea(id: string): Promise<void> {
+    await this.db.execute("UPDATE idea SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
+  }
+
+  async listExpenses(tripId: string): Promise<Expense[]> {
+    const rows = await this.db.select<{
+      id: string; trip_id: string; description: string; category: ExpenseCategory; amount_minor: number; currency: string; rate: number; home_minor: number;
+    }>(
+      "SELECT id, trip_id, description, category, amount_minor, currency, rate, home_minor FROM expense WHERE trip_id = ? AND deleted = 0 ORDER BY rowid",
+      [tripId],
+    );
+    return rows.map((r) => ({
+      id: r.id, tripId: r.trip_id, description: r.description, category: r.category,
+      amountMinor: r.amount_minor, currency: r.currency, rate: r.rate, homeMinor: r.home_minor,
+    }));
+  }
+
+  /** `rate` converts one unit of `currency` into the trip's home currency; it is stored so old totals never shift. */
+  async addExpense(
+    tripId: string,
+    input: { description: string; category: ExpenseCategory; amountMinor: number; currency: string; rate: number },
+  ): Promise<Expense> {
+    const description = validateTitle(input.description);
+    if (!EXPENSE_CATEGORIES.includes(input.category)) throw new Error("Unknown category.");
+    if (!Number.isInteger(input.amountMinor) || input.amountMinor <= 0) throw new Error("The amount must be more than zero.");
+    const currency = input.currency.trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Currency must be a 3-letter code like EUR.");
+    if (!Number.isFinite(input.rate) || input.rate <= 0) throw new Error("The exchange rate must be more than zero.");
+    const homeMinor = Math.round(input.amountMinor * input.rate);
+    const id = crypto.randomUUID();
+    await this.db.execute(
+      "INSERT INTO expense (id, trip_id, description, category, amount_minor, currency, rate, home_minor, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, tripId, description, input.category, input.amountMinor, currency, input.rate, homeMinor, now()],
+    );
+    return { id, tripId, description, category: input.category, amountMinor: input.amountMinor, currency, rate: input.rate, homeMinor };
+  }
+
+  async removeExpense(id: string): Promise<void> {
+    await this.db.execute("UPDATE expense SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
+  }
+}

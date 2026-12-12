@@ -70,7 +70,7 @@ export function validateNights(n: number): number {
 }
 
 export class TripRepo {
-  constructor(private db: Db) {}
+  constructor(readonly db: Db) {}
 
   async listTrips(): Promise<Trip[]> {
     const rows = await this.db.select<{ id: string; title: string; start_date: string; home_currency: string }>(
