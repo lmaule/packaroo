@@ -49,3 +49,32 @@ describe("ExtrasRepo", () => {
     await expect(extras.addExpense(trip.id, { ...ok, category: "bogus" as never })).rejects.toThrow(/category/i);
   });
 });
+
+describe("packing and bookings", () => {
+  it("keeps packing order, toggles and removes items", async () => {
+    const { extras, trip } = await setup();
+    await extras.addPacking(trip.id, "Passport");
+    await extras.addPacking(trip.id, "Charger");
+    let list = await extras.listPacking(trip.id);
+    expect(list.map((i) => [i.label, i.checked])).toEqual([["Passport", false], ["Charger", false]]);
+    await extras.setPacked(list[0].id, true);
+    await extras.removePacking(list[1].id);
+    list = await extras.listPacking(trip.id);
+    expect(list).toHaveLength(1);
+    expect(list[0].checked).toBe(true);
+    await expect(extras.addPacking(trip.id, "  ")).rejects.toThrow(/title/i);
+  });
+
+  it("lists bookings by date with undated last and validates input", async () => {
+    const { extras, trip } = await setup();
+    await extras.addBooking(trip.id, { kind: "stay", title: "Hotel", date: null, confirmation: "" });
+    await extras.addBooking(trip.id, { kind: "flight", title: "LHR-CDG", date: "2027-05-01", confirmation: " ABC123 " });
+    const list = await extras.listBookings(trip.id);
+    expect(list.map((b) => b.title)).toEqual(["LHR-CDG", "Hotel"]);
+    expect(list[0].confirmation).toBe("ABC123");
+    await expect(extras.addBooking(trip.id, { kind: "stay", title: "x", date: "May", confirmation: "" })).rejects.toThrow(/date/i);
+    await expect(extras.addBooking(trip.id, { kind: "boat" as never, title: "x", date: null, confirmation: "" })).rejects.toThrow(/type/i);
+    await extras.removeBooking(list[0].id);
+    expect(await extras.listBookings(trip.id)).toHaveLength(1);
+  });
+});

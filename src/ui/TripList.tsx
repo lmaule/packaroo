@@ -1,15 +1,17 @@
 import { useState } from "react";
+import { CURRENCIES } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
 export function TripList({ repo, trips, onChange, onOpen }: { repo: TripRepo; trips: Trip[]; onChange: () => void; onOpen: (t: Trip) => void }) {
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [currency, setCurrency] = useState("USD");
   const [error, setError] = useState<string | null>(null);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const t = await repo.createTrip({ title, startDate });
+      const t = await repo.createTrip({ title, startDate, homeCurrency: currency });
       setTitle("");
       setError(null);
       onChange();
@@ -45,8 +47,14 @@ export function TripList({ repo, trips, onChange, onOpen }: { repo: TripRepo; tr
           Start date
           <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="rounded-lg border border-ink-soft/40 px-3 py-2 font-normal" />
         </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Home currency
+          <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="rounded-lg border border-ink-soft/40 px-3 py-2 font-normal">
+            {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
         {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-white">Start a trip</button>
+        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-on-accent">Start a trip</button>
       </form>
     </div>
   );

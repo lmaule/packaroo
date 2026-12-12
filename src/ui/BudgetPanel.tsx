@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { EXPENSE_CATEGORIES, ExtrasRepo, formatMinor, parseAmount, totalsByCategory } from "../domain/extras";
+import { CURRENCIES, EXPENSE_CATEGORIES, ExtrasRepo, formatMinor, parseAmount, totalsByCategory } from "../domain/extras";
 import type { Expense, ExpenseCategory } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
@@ -61,7 +61,8 @@ export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
         <label className="flex flex-col gap-1 font-semibold">Amount
           <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="rounded-lg border border-ink-soft/40 px-2 py-1 font-normal" /></label>
         <label className="flex flex-col gap-1 font-semibold">Currency
-          <input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} className="rounded-lg border border-ink-soft/40 px-2 py-1 font-normal" /></label>
+          <input list="currency-codes" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} className="rounded-lg border border-ink-soft/40 px-2 py-1 font-normal" /></label>
+        <datalist id="currency-codes">{CURRENCIES.map((c) => <option key={c} value={c} />)}</datalist>
         {!sameCurrency && (
           <label className="col-span-2 flex flex-col gap-1 font-semibold">Rate: 1 {currency || "?"} in {home}
             <input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className="rounded-lg border border-ink-soft/40 px-2 py-1 font-normal" /></label>
@@ -70,7 +71,7 @@ export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
           <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="rounded-lg border border-ink-soft/40 px-2 py-1 font-normal">
             {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select></label>
-        <button type="submit" className="self-end rounded-xl bg-accent px-3 py-2 font-semibold text-white">Add expense</button>
+        <button type="submit" className="self-end rounded-xl bg-accent px-3 py-2 font-semibold text-on-accent">Add expense</button>
         {error && <p role="alert" className="col-span-2 font-semibold text-accent">{error}</p>}
       </form>
     </section>

@@ -106,3 +106,13 @@ describe("legs and moving", () => {
     await expect(repo.movePlanItem(t.id, "missing", "2027-05-03")).rejects.toThrow();
   });
 });
+
+describe("home currency", () => {
+  it("stores a chosen home currency and rejects invalid codes", async () => {
+    const { repo } = await setup();
+    const t = await repo.createTrip({ title: "UK", startDate: "2027-05-01", homeCurrency: "gbp" });
+    expect(t.homeCurrency).toBe("GBP");
+    expect((await repo.listTrips())[0].homeCurrency).toBe("GBP");
+    await expect(repo.createTrip({ title: "x", startDate: "2027-05-01", homeCurrency: "pounds" })).rejects.toThrow(/currency/i);
+  });
+});

@@ -1,6 +1,8 @@
 import type { Db } from "../db/types";
 import { validateTitle } from "./trips";
 
+export const CURRENCIES = ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "CNY", "INR", "MXN", "NZD", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "TRY", "THB", "SGD", "HKD", "KRW", "BRL", "ZAR", "AED"] as const;
+
 export const EXPENSE_CATEGORIES = ["stay", "transport", "food", "activities", "shopping", "other"] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
@@ -42,6 +44,23 @@ export function totalsByCategory(expenses: Expense[]): { total: number; byCatego
     byCategory[e.category] = (byCategory[e.category] ?? 0) + e.homeMinor;
   }
   return { total, byCategory };
+}
+
+export const BOOKING_KINDS = ["stay", "flight", "train", "tour", "other"] as const;
+export type BookingKind = (typeof BOOKING_KINDS)[number];
+export interface PackingItem {
+  id: string;
+  tripId: string;
+  label: string;
+  checked: boolean;
+}
+export interface Booking {
+  id: string;
+  tripId: string;
+  kind: BookingKind;
+  title: string;
+  date: string | null;
+  confirmation: string;
 }
 
 const now = () => Date.now();
@@ -103,5 +122,48 @@ export class ExtrasRepo {
 
   async removeExpense(id: string): Promise<void> {
     await this.db.execute("UPDATE expense SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
+  }
+
+  async listPacking(tripId: string): Promise<PackingItem[]> {
+    const rows = await this.db.select<{ id: string; trip_id: string; label: string; checked: number }>(
+      "SELECT id, trip_id, label, checked FROM packing_item WHERE trip_id = ? AND deleted = 0 ORDER BY rowid",
+      [tripId],
+    );
+    return rows.map((r) => ({ id: r.id, tripId: r.trip_id, label: r.label, checked: r.checked === 1 }));
+  }
+
+  async addPacking(tripId: string, label: string): Promise<void> {
+    const clean = validateTitle(label);
+    await this.db.execute("INSERT INTO packing_item (id, trip_id, label, updated_at) VALUES (?, ?, ?, ?)", [crypto.randomUUID(), tripId, clean, now()]);
+  }
+
+  async setPacked(id: string, checked: boolean): Promise<void> {
+    await this.db.execute("UPDATE packing_item SET checked = ?, updated_at = ? WHERE id = ?", [checked ? 1 : 0, now(), id]);
+  }
+
+  async removePacking(id: string): Promise<void> {
+    await this.db.execute("UPDATE packing_item SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
+  }
+
+  async listBookings(tripId: string): Promise<Booking[]> {
+    const rows = await this.db.select<{ id: string; trip_id: string; kind: BookingKind; title: string; date: string | null; confirmation: string }>(
+      "SELECT id, trip_id, kind, title, date, confirmation FROM booking WHERE trip_id = ? AND deleted = 0 ORDER BY date IS NULL, date, rowid",
+      [tripId],
+    );
+    return rows.map((r) => ({ id: r.id, tripId: r.trip_id, kind: r.kind, title: r.title, date: r.date, confirmation: r.confirmation }));
+  }
+
+  async addBooking(tripId: string, input: { kind: BookingKind; title: string; date: string | null; confirmation: string }): Promise<void> {
+    const title = validateTitle(input.title);
+    if (!BOOKING_KINDS.includes(input.kind)) throw new Error("Unknown booking type.");
+    if (input.date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Pick a valid date.");
+    await this.db.execute(
+      "INSERT INTO booking (id, trip_id, kind, title, date, confirmation, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [crypto.randomUUID(), tripId, input.kind, title, input.date, input.confirmation.trim(), now()],
+    );
+  }
+
+  async removeBooking(id: string): Promise<void> {
+    await this.db.execute("UPDATE booking SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
   }
 }

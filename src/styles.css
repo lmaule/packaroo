@@ -9,6 +9,7 @@
   --color-ink: #2b1710;
   --color-ink-soft: #6f5446;
   --color-accent: #c2410c;
+  --color-on-accent: #ffffff;
   --color-accent-tint: #fbe5d6;
   --color-assistant: #3a1a10;
   --color-assistant-hi: #ffc9a8;
@@ -19,4 +20,21 @@ body {
   font-family: var(--font-sans);
   background: var(--color-land);
   color: var(--color-ink);
+}
+
+/* Dark theme follows the OS and keeps the same burnt-orange accent, lightened for contrast on dark panels. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-land: #1f1410;
+    --color-water: #2a3640;
+    --color-panel: #2b1d17;
+    --color-ink: #f8eee6;
+    --color-ink-soft: #cdb5a6;
+    --color-accent: #fb8a4c;
+    --color-on-accent: #2b1710;
+    --color-accent-tint: #4a2a1a;
+  }
+  .maplibregl-canvas { filter: brightness(0.7) contrast(1.05); }
+  input, select { background: transparent; color: inherit; }
+  option { color: #2b1710; }
 }

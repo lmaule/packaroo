@@ -89,3 +89,25 @@ describe("ideas and budget", () => {
     expect(await screen.findByText(/amount like 12.50/i)).toBeInTheDocument();
   });
 });
+
+describe("home currency picker and packing", () => {
+  it("uses the picked home currency in the budget and tracks packing", async () => {
+    const user = userEvent.setup();
+    render(<App db={await createTestDb()} />);
+    await user.type(await screen.findByLabelText("Trip name"), "UK");
+    await user.selectOptions(screen.getByLabelText("Home currency"), "GBP");
+    await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await user.type(await screen.findByLabelText("Expense"), "Tea");
+    await user.type(screen.getByLabelText("Amount"), "4");
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(await screen.findByText(/Total spent/)).toHaveTextContent("£4.00");
+
+    await user.type(screen.getByLabelText("New packing item"), "Umbrella{Enter}");
+    await user.click(await screen.findByRole("checkbox", { name: "Umbrella" }));
+    expect(await screen.findByText(/1 of 1 packed/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Booking"), "Hotel Alba");
+    await user.click(screen.getByRole("button", { name: "Add booking" }));
+    expect(await screen.findByText("Hotel Alba")).toBeInTheDocument();
+  });
+});
