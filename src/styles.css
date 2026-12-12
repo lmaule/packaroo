@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Sunset palette, chosen from the design mockups. */
+@theme {
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --color-land: #f8eee6;
+  --color-water: #d9e6ee;
+  --color-panel: #ffffff;
+  --color-ink: #2b1710;
+  --color-ink-soft: #6f5446;
+  --color-accent: #c2410c;
+  --color-accent-tint: #fbe5d6;
+  --color-assistant: #3a1a10;
+  --color-assistant-hi: #ffc9a8;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-land);
+  color: var(--color-ink);
+}
