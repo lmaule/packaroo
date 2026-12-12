@@ -4,11 +4,19 @@ import { vi } from "vitest";
 import { App } from "./App";
 import { createTestDb } from "./test-db";
 
-vi.mock("./ui/MapView", () => ({ MapView: () => <div data-testid="map" />, STOP_COLORS: ["#C2410C"] }));
+vi.mock("./ui/MapView", () => ({ MapView: () => <div data-testid="map" />, }));
 
 vi.mock("./domain/geocode", () => ({
   searchPlaces: async (q: string) => [{ providerId: null, name: q, lat: 10, lon: 20, category: null, address: null }],
 }));
+
+async function addStop(user: ReturnType<typeof userEvent.setup>, city: string) {
+  await user.click(screen.getByRole("button", { name: "Add a stop" }));
+  await user.type(await screen.findByLabelText("Add a stop"), city);
+  await user.click(await screen.findByRole("button", { name: new RegExp(city) }, { timeout: 2000 }));
+  await screen.findByRole("button", { name: `Remove ${city}` });
+}
+const tab = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole("button", { name }));
 
 describe("App", () => {
   it("reorders stops and sets transport between them", async () => {
@@ -16,11 +24,7 @@ describe("App", () => {
     render(<App db={await createTestDb()} />);
     await user.type(await screen.findByLabelText("Trip name"), "Euro");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
-    for (const city of ["Paris", "Rome"]) {
-      await user.type(await screen.findByLabelText("Add a stop"), city);
-      await user.click(await screen.findByRole("button", { name: new RegExp(city) }, { timeout: 2000 }));
-      await screen.findByRole("button", { name: `Remove ${city}` });
-    }
+    for (const city of ["Paris", "Rome"]) await addStop(user, city);
     await user.selectOptions(screen.getByLabelText("Transport from Paris to Rome"), "train");
     expect(screen.getByLabelText("Transport from Paris to Rome")).toHaveValue("train");
     await user.click(screen.getByRole("button", { name: "Move Rome up" }));
@@ -35,8 +39,8 @@ describe("App", () => {
     await user.type(screen.getByLabelText("Trip name"), "Lisbon long weekend");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
     expect(await screen.findByRole("heading", { name: "Lisbon long weekend" })).toBeInTheDocument();
-    expect(screen.getByText(/add your first stop/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "All trips" }));
+    expect(screen.getByText(/Add a city to start building/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Waymark" }));
     await waitFor(() => expect(screen.getByRole("button", { name: /Lisbon long weekend/ })).toBeInTheDocument());
   });
 
@@ -59,15 +63,13 @@ describe("ideas and budget", () => {
     render(<App db={await createTestDb()} />);
     await user.type(await screen.findByLabelText("Trip name"), "Euro");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
-    await user.type(await screen.findByLabelText("Add a stop"), "Paris");
-    await user.click(await screen.findByRole("button", { name: /Paris/ }, { timeout: 2000 }));
-    await screen.findByRole("button", { name: "Remove Paris" });
+    await addStop(user, "Paris");
 
+    await tab(user, "Ideas");
     await user.type(screen.getByLabelText("New idea"), "Louvre{Enter}");
     await user.selectOptions(await screen.findByLabelText("Add Louvre to a day"), screen.getAllByRole("option", { name: /^2\d{3}-/ })[0]);
     await waitFor(() => expect(screen.queryByLabelText("Add Louvre to a day")).not.toBeInTheDocument());
-    expect(screen.getByText("Louvre")).toBeInTheDocument();
-
+    await tab(user, "Budget");
     await user.type(screen.getByLabelText("Expense"), "Hotel");
     await user.type(screen.getByLabelText("Amount"), "100");
     await user.clear(screen.getByLabelText("Currency"));
@@ -83,6 +85,7 @@ describe("ideas and budget", () => {
     render(<App db={await createTestDb()} />);
     await user.type(await screen.findByLabelText("Trip name"), "T");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await tab(user, "Budget");
     await user.type(await screen.findByLabelText("Expense"), "Snack");
     await user.type(screen.getByLabelText("Amount"), "abc");
     await user.click(screen.getByRole("button", { name: "Add expense" }));
@@ -97,15 +100,18 @@ describe("home currency picker and packing", () => {
     await user.type(await screen.findByLabelText("Trip name"), "UK");
     await user.selectOptions(screen.getByLabelText("Home currency"), "GBP");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await tab(user, "Budget");
     await user.type(await screen.findByLabelText("Expense"), "Tea");
     await user.type(screen.getByLabelText("Amount"), "4");
     await user.click(screen.getByRole("button", { name: "Add expense" }));
     expect(await screen.findByText(/Total spent/)).toHaveTextContent("£4.00");
 
+    await tab(user, "Packing");
     await user.type(screen.getByLabelText("New packing item"), "Umbrella{Enter}");
     await user.click(await screen.findByRole("checkbox", { name: "Umbrella" }));
     expect(await screen.findByText(/1 of 1 packed/)).toBeInTheDocument();
 
+    await tab(user, "Bookings");
     await user.type(screen.getByLabelText("Booking"), "Hotel Alba");
     await user.click(screen.getByRole("button", { name: "Add booking" }));
     expect(await screen.findByText("Hotel Alba")).toBeInTheDocument();

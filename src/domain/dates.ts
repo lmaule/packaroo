@@ -42,3 +42,16 @@ export function tripDays(startDate: string, stops: StopLike[]): TripDay[] {
   days.push({ date: addDays(startDate, offset), stopId: stops[stops.length - 1].id });
   return days;
 }
+
+/** Friendly date such as "Sun 1 Aug" (UTC, so the calendar day never shifts). */
+export function formatDate(iso: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+}
+
+/** "1 Aug – 5 Aug", or one date when both ends match. */
+export function formatRange(startIso: string, endIso: string, locale?: string): string {
+  const f = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  return startIso === endIso ? f(startIso) : `${f(startIso)} – ${f(endIso)}`;
+}

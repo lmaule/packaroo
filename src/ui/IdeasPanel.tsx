@@ -27,7 +27,7 @@ export function IdeasPanel({ repo, trip, days, onChange }: { repo: TripRepo; tri
 
   return (
     <section aria-label="Ideas" className="flex flex-col gap-2">
-      <h3 className="font-bold">Ideas</h3>
+      <h2 className="mb-1 text-[22px] font-bold leading-tight">Ideas</h2>
       <p className="text-sm text-ink-soft">Places and things to maybe do. Move one to a day when you decide.</p>
       {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
       <ul className="flex flex-col gap-1">
@@ -35,18 +35,18 @@ export function IdeasPanel({ repo, trip, days, onChange }: { repo: TripRepo; tri
           <li key={i.id} className="flex items-center gap-2 text-sm">
             <span className="flex-1">{i.title}</span>
             {days.length > 0 && (
-              <select aria-label={`Add ${i.title} to a day`} value="" className="rounded-lg border border-ink-soft/40 px-1 py-1"
+              <select aria-label={`Add ${i.title} to a day`} value="" className="field"
                 onChange={(e) => e.target.value && act(async () => { await repo.addPlanItem(trip.id, e.target.value, i.title); await extras.removeIdea(i.id); })}>
                 <option value="">Add to day…</option>
                 {days.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             )}
-            <button type="button" aria-label={`Remove idea ${i.title}`} onClick={() => act(() => extras.removeIdea(i.id))} className="px-2 text-ink-soft">✕</button>
+            <button type="button" aria-label={`Remove idea ${i.title}`} onClick={() => act(() => extras.removeIdea(i.id))} className="btn btn-quiet">✕</button>
           </li>
         ))}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); act(async () => { await extras.addIdea(trip.id, title); setTitle(""); }); }}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add an idea" aria-label="New idea" className="w-full rounded-lg border border-ink-soft/40 px-3 py-2 text-sm" />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add an idea" aria-label="New idea" className="field" />
       </form>
     </section>
   );
