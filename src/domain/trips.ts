@@ -124,8 +124,8 @@ export class TripRepo {
     );
     const t = now();
     await this.db.execute(
-      "INSERT INTO place (id, provider_id, name, lat, lon, category, address, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      [placeId, place.providerId, place.name, place.lat, place.lon, place.category, place.address, t],
+      "INSERT INTO place (id, trip_id, provider_id, name, lat, lon, category, address, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [placeId, tripId, place.providerId, place.name, place.lat, place.lon, place.category, place.address, t],
     );
     await this.db.execute(
       "INSERT INTO stop (id, trip_id, place_id, nights, position, updated_at) VALUES (?, ?, ?, ?, ?, ?)",

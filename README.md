@@ -15,3 +15,13 @@ npm run build         # type-check and build the web UI
 ```
 
 CI builds unsigned installers for all three systems on every push to `main` and on pull requests.
+
+## Cloud sync and sharing (optional)
+
+Waymark works fully offline with no account. To enable sign-in, sync, invites and live updates:
+
+1. Create a free [Supabase](https://supabase.com) project. In Authentication → Providers → Email, turn off "Confirm email".
+2. Run `supabase/migrations/0001_init.sql` once in the SQL Editor.
+3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). Release builds read the committed `.env.production`. The anon key is public by design.
+
+How it works: every row has a UUID, an `updated_at` time and a `deleted` flag. The app pushes rows changed since its last upload and pulls rows with a higher server `seq` than it has seen. When two people edit the same row, the later `updated_at` wins (whole row, so clocks should be roughly right). Row-level security limits every trip to its members, and Supabase Realtime tells open apps to pull.

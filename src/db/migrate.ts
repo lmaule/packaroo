@@ -97,6 +97,10 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX idx_packing_trip ON packing_item(trip_id);
    CREATE INDEX idx_booking_trip ON booking(trip_id);`,
+  // Sync: places need their trip so the cloud can limit them to its members. sync_meta holds push/pull cursors.
+  `ALTER TABLE place ADD COLUMN trip_id TEXT;
+   UPDATE place SET trip_id = (SELECT s.trip_id FROM stop s WHERE s.place_id = place.id LIMIT 1);
+   CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
 ];
 
 const inFlight = new WeakMap<Db, Promise<void>>();
