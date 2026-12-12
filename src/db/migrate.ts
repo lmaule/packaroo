@@ -43,6 +43,18 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX idx_stop_trip ON stop(trip_id);
    CREATE INDEX idx_plan_item_trip_date ON plan_item(trip_id, date);`,
+  `CREATE TABLE leg (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     from_stop_id TEXT NOT NULL REFERENCES stop(id),
+     to_stop_id TEXT NOT NULL REFERENCES stop(id),
+     mode TEXT NOT NULL,
+     depart_time TEXT,
+     notes TEXT NOT NULL DEFAULT '',
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0,
+     UNIQUE (from_stop_id, to_stop_id)
+   );`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

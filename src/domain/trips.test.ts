@@ -1,6 +1,6 @@
 import { createTestDb } from "../test-db";
 import { migrate } from "../db/migrate";
-import { TripRepo } from "./trips";
+import { TripRepo, moveItem } from "./trips";
 
 const paris = { providerId: "osm:N1", name: "Paris", lat: 48.85, lon: 2.35, category: "city", address: "France" };
 const rome = { providerId: null, name: "Rome", lat: 41.9, lon: 12.5, category: null, address: null };
@@ -65,5 +65,44 @@ describe("TripRepo", () => {
     await repo.createTrip({ title: "Keep", startDate: "2027-05-01" });
     await migrate(db);
     expect(await repo.listTrips()).toHaveLength(1);
+  });
+});
+
+describe("legs and moving", () => {
+  it("moveItem reorders and ignores bad indexes", () => {
+    expect(moveItem([1, 2, 3], 0, 2)).toEqual([2, 3, 1]);
+    expect(moveItem([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
+    expect(moveItem([1, 2, 3], 0, 5)).toEqual([1, 2, 3]);
+  });
+
+  it("upserts a leg between two stops and can clear it", async () => {
+    const { repo } = await setup();
+    const t = await repo.createTrip({ title: "T", startDate: "2027-05-01" });
+    const a = await repo.addStop(t.id, paris, 2);
+    const b = await repo.addStop(t.id, rome, 2);
+    await repo.setLeg(t.id, a.id, b.id, "train", "08:15");
+    await repo.setLeg(t.id, a.id, b.id, "flight");
+    const legs = await repo.listLegs(t.id);
+    expect(legs).toHaveLength(1);
+    expect(legs[0]).toMatchObject({ mode: "flight", departTime: null });
+    await expect(repo.setLeg(t.id, a.id, b.id, "teleport" as never)).rejects.toThrow(/mode/i);
+    await repo.clearLeg(a.id, b.id);
+    expect(await repo.listLegs(t.id)).toEqual([]);
+    await repo.setLeg(t.id, a.id, b.id, "bus");
+    expect(await repo.listLegs(t.id)).toHaveLength(1);
+  });
+
+  it("moves a plan item to another day, before a given item", async () => {
+    const { repo } = await setup();
+    const t = await repo.createTrip({ title: "T", startDate: "2027-05-01" });
+    const x = await repo.addPlanItem(t.id, "2027-05-01", "X");
+    const y = await repo.addPlanItem(t.id, "2027-05-02", "Y");
+    const z = await repo.addPlanItem(t.id, "2027-05-02", "Z");
+    await repo.movePlanItem(t.id, x.id, "2027-05-02", z.id);
+    const items = await repo.listPlanItems(t.id);
+    expect(items.map((i) => [i.title, i.date])).toEqual([["Y", "2027-05-02"], ["X", "2027-05-02"], ["Z", "2027-05-02"]]);
+    await repo.movePlanItem(t.id, y.id, "2027-05-03");
+    expect((await repo.listPlanItems(t.id)).map((i) => i.title)).toEqual(["X", "Z", "Y"]);
+    await expect(repo.movePlanItem(t.id, "missing", "2027-05-03")).rejects.toThrow();
   });
 });
