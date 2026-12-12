@@ -31,6 +31,27 @@ export interface PlanItem {
   notes: string;
   position: number;
 }
+export const LEG_MODES = ["flight", "train", "bus", "car", "ferry", "walk", "other"] as const;
+export type LegMode = (typeof LEG_MODES)[number];
+export interface Leg {
+  id: string;
+  tripId: string;
+  fromStopId: string;
+  toStopId: string;
+  mode: LegMode;
+  departTime: string | null;
+  notes: string;
+}
+
+/** Returns a copy of the list with the item at `from` moved to index `to`. Out-of-range moves leave the list unchanged. */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const out = [...list];
+  if (from < 0 || from >= out.length || to < 0 || to >= out.length) return out;
+  const [item] = out.splice(from, 1);
+  out.splice(to, 0, item);
+  return out;
+}
+
 export type NewPlace = Omit<Place, "id">;
 
 const now = () => Date.now();
@@ -157,5 +178,46 @@ export class TripRepo {
 
   async removePlanItem(id: string): Promise<void> {
     await this.db.execute("UPDATE plan_item SET deleted = 1, updated_at = ? WHERE id = ?", [now(), id]);
+  }
+
+  /** Moves a plan item to a date, placing it last, or before `beforeId` when given. */
+  async movePlanItem(tripId: string, itemId: string, date: string, beforeId: string | null = null): Promise<void> {
+    const items = await this.listPlanItems(tripId);
+    const moving = items.find((i) => i.id === itemId);
+    if (!moving) throw new Error("That item no longer exists.");
+    const target = items.filter((i) => i.date === date && i.id !== itemId);
+    const at = beforeId ? target.findIndex((i) => i.id === beforeId) : -1;
+    target.splice(at === -1 ? target.length : at, 0, moving);
+    const t = now();
+    for (let i = 0; i < target.length; i++) {
+      await this.db.execute("UPDATE plan_item SET date = ?, position = ?, updated_at = ? WHERE id = ? AND trip_id = ?", [
+        date, i, t, target[i].id, tripId,
+      ]);
+    }
+  }
+
+  async listLegs(tripId: string): Promise<Leg[]> {
+    const rows = await this.db.select<{
+      id: string; trip_id: string; from_stop_id: string; to_stop_id: string; mode: LegMode; depart_time: string | null; notes: string;
+    }>("SELECT id, trip_id, from_stop_id, to_stop_id, mode, depart_time, notes FROM leg WHERE trip_id = ? AND deleted = 0", [tripId]);
+    return rows.map((r) => ({
+      id: r.id, tripId: r.trip_id, fromStopId: r.from_stop_id, toStopId: r.to_stop_id, mode: r.mode, departTime: r.depart_time, notes: r.notes,
+    }));
+  }
+
+  /** Creates or updates the transport between two stops. */
+  async setLeg(tripId: string, fromStopId: string, toStopId: string, mode: LegMode, departTime: string | null = null): Promise<void> {
+    if (!LEG_MODES.includes(mode)) throw new Error("Unknown transport mode.");
+    if (departTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(departTime)) throw new Error("Time must look like 09:30.");
+    await this.db.execute(
+      `INSERT INTO leg (id, trip_id, from_stop_id, to_stop_id, mode, depart_time, updated_at, deleted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0)
+       ON CONFLICT (from_stop_id, to_stop_id) DO UPDATE SET mode = excluded.mode, depart_time = excluded.depart_time, updated_at = excluded.updated_at, deleted = 0`,
+      [uuid(), tripId, fromStopId, toStopId, mode, departTime, now()],
+    );
+  }
+
+  async clearLeg(fromStopId: string, toStopId: string): Promise<void> {
+    await this.db.execute("UPDATE leg SET deleted = 1, updated_at = ? WHERE from_stop_id = ? AND to_stop_id = ?", [now(), fromStopId, toStopId]);
   }
 }
