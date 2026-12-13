@@ -1,6 +1,7 @@
 import { Fragment, useRef, useState } from "react";
 import { addDays, formatDate, formatRange, stopArrivals, tripDays } from "../domain/dates";
 import { searchPlaces } from "../domain/geocode";
+import { pathKm, shortestOrder } from "../domain/optimize";
 import { LEG_MODES, moveItem } from "../domain/trips";
 import type { Leg, LegMode, NewPlace, PlanItem, Stop, Trip, TripRepo } from "../domain/trips";
 import type { TripData } from "./useTripData";
@@ -21,6 +22,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFil
   const { stops, items, legs, reload } = data;
   const [dragStop, setDragStop] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [proposal, setProposal] = useState<{ order: number[]; before: number; after: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
@@ -40,6 +42,16 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFil
   const totalNights = stops.reduce((n, s) => n + s.nights, 0);
   const moveStop = (from: number, to: number) => run(() => repo.reorderStops(trip.id, moveItem(stops, from, to).map((s) => s.id)));
 
+  const suggestOrder = () => {
+    const pts = stops.map((s) => s.place);
+    const order = shortestOrder(pts);
+    const before = pathKm(pts);
+    const after = pathKm(order.map((i) => pts[i]));
+    if (before - after < 1) return setError("The stops are already in a good order.");
+    setError(null);
+    setProposal({ order, before, after });
+  };
+
   return (
     <>
       <header className="mb-3">
@@ -49,6 +61,16 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFil
         <h2 className="mt-1 text-[22px] font-bold leading-tight">{trip.title}</h2>
       </header>
       {error && <p role="alert" className="mb-2 text-sm font-semibold text-accent">{error}</p>}
+      {proposal && (
+        <div role="status" className="mb-3 rounded-lg bg-accent-tint p-3 text-sm">
+          <p>Reordering the stops cuts the straight-line distance from {Math.round(proposal.before)} km to {Math.round(proposal.after)} km:</p>
+          <p className="mt-1 font-semibold">{proposal.order.map((i) => stops[i].place.name).join(" → ")}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" className="btn btn-primary" onClick={async () => { const o = proposal.order; setProposal(null); await run(() => repo.reorderStops(trip.id, o.map((i) => stops[i].id))); }}>Use this order</button>
+            <button type="button" className="btn" onClick={() => setProposal(null)}>Keep mine</button>
+          </div>
+        </div>
+      )}
       <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
         {stops.length === 0 ? (
           <p className="text-sm text-ink-soft">Add a city to start building your route. It appears on the map straight away.</p>
@@ -116,6 +138,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFil
       <div className="mt-3 flex flex-col gap-2">
         {adding && <PlaceSearch onPick={async (p) => { const s = await run(() => repo.addStop(trip.id, p, 2)); if (s) { onSelect(s.id); setAdding(false); } }} />}
         <button type="button" onClick={() => setAdding((a) => !a)} className="btn btn-primary">{adding ? "Cancel" : "Add a stop"}</button>
+        {stops.length > 2 && <button type="button" onClick={suggestOrder} className="btn">Suggest a shorter route</button>}
         {onPlanAi && <button type="button" onClick={onPlanAi} className="btn">Plan route with AI</button>}
       </div>
     </>

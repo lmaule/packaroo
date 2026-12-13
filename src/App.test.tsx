@@ -41,7 +41,7 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Lisbon long weekend" })).toBeInTheDocument();
     expect(screen.getByText(/Add a city to start building/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Packaroo" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /Lisbon long weekend/ })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Lisbon long weekend/ })).toBeInTheDocument());
   });
 
   it("shows an error when the trip name is empty", async () => {
@@ -115,5 +115,22 @@ describe("home currency picker and packing", () => {
     await user.type(screen.getByLabelText("Booking"), "Hotel Alba");
     await user.click(screen.getByRole("button", { name: "Add booking" }));
     expect(await screen.findByText("Hotel Alba")).toBeInTheDocument();
+  });
+});
+
+describe("deleting a trip", () => {
+  it("asks first, then removes the trip from the list", async () => {
+    const user = userEvent.setup();
+    render(<App db={await createTestDb()} />);
+    await user.type(await screen.findByLabelText("Trip name"), "Old plan");
+    await user.click(screen.getByRole("button", { name: "Start a trip" }));
+    await user.click(await screen.findByRole("button", { name: "Packaroo" }));
+    await user.click(await screen.findByRole("button", { name: "Delete Old plan" }));
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect(screen.getByText("Old plan")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete Old plan" }));
+    await user.click(screen.getByRole("button", { name: "Delete trip" }));
+    await waitFor(() => expect(screen.queryByText("Old plan")).toBeNull());
+    expect(screen.getByText(/No trips yet/)).toBeInTheDocument();
   });
 });

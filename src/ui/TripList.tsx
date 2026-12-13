@@ -8,6 +8,18 @@ export function TripList({ repo, trips, onChange, onOpen }: { repo: TripRepo; tr
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [currency, setCurrency] = useState("USD");
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  async function remove(t: Trip) {
+    try {
+      await repo.deleteTrip(t.id);
+      setConfirming(null);
+      setError(null);
+      onChange();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the trip.");
+    }
+  }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -34,13 +46,27 @@ export function TripList({ repo, trips, onChange, onOpen }: { repo: TripRepo; tr
         <ul className="-mr-2 flex min-h-0 flex-col gap-1 overflow-y-auto pr-2">
           {trips.map((t) => (
             <li key={t.id}>
-              <button type="button" onClick={() => onOpen(t)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-field">
-                <span className="num" aria-hidden="true">{t.title.slice(0, 1).toUpperCase()}</span>
-                <span>
-                  <span className="block text-[15px] font-semibold">{t.title}</span>
-                  <span className="block text-[13px] text-ink-soft">Starts {formatDate(t.startDate)}</span>
-                </span>
-              </button>
+              {confirming === t.id ? (
+                <div role="group" aria-label={`Delete ${t.title}?`} className="rounded-xl bg-accent-tint p-3 text-sm">
+                  <p className="font-semibold">Delete "{t.title}"?</p>
+                  <p className="mt-1 text-ink-soft">Its stops, plans, budget and bookings go with it. If you own a shared trip, it disappears for everyone. If someone else owns it, it is only removed from this computer.</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" onClick={() => remove(t)} className="btn btn-primary">Delete trip</button>
+                    <button type="button" onClick={() => setConfirming(null)} className="btn">Keep it</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="group/trip flex items-center gap-1">
+                  <button type="button" onClick={() => onOpen(t)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left hover:bg-field">
+                    <span className="num" aria-hidden="true">{t.title.slice(0, 1).toUpperCase()}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold">{t.title}</span>
+                      <span className="block text-[13px] text-ink-soft">Starts {formatDate(t.startDate)}</span>
+                    </span>
+                  </button>
+                  <button type="button" aria-label={`Delete ${t.title}`} onClick={() => setConfirming(t.id)} className="btn btn-quiet opacity-0 focus-visible:opacity-100 group-hover/trip:opacity-100">Delete</button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
