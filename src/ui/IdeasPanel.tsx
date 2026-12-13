@@ -3,7 +3,7 @@ import type { Idea } from "../domain/extras";
 import { ExtrasRepo } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function IdeasPanel({ repo, trip, days, onChange }: { repo: TripRepo; trip: Trip; days: string[]; onChange: () => void }) {
+export function IdeasPanel({ repo, trip, days, onChange, onImport }: { repo: TripRepo; trip: Trip; days: string[]; onChange: () => void; onImport?: () => void }) {
   const extras = new ExtrasRepo(repo.db);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [title, setTitle] = useState("");
@@ -48,6 +48,7 @@ export function IdeasPanel({ repo, trip, days, onChange }: { repo: TripRepo; tri
       <form onSubmit={(e) => { e.preventDefault(); act(async () => { await extras.addIdea(trip.id, title); setTitle(""); }); }}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add an idea" aria-label="New idea" className="field" />
       </form>
+      {onImport && <button type="button" onClick={onImport} className="btn">Import places from text</button>}
     </section>
   );
 }
