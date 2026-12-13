@@ -14,6 +14,7 @@ import { useTheme } from "./ui/theme";
 import { TripList } from "./ui/TripList";
 import { TripView } from "./ui/TripView";
 import { useRepo } from "./ui/useRepo";
+import { AiChatDialog } from "./ui/AiChatDialog";
 import { AiDayDialog } from "./ui/AiDayDialog";
 import { AiPlanDialog } from "./ui/AiPlanDialog";
 import { SettingsDialog } from "./ui/SettingsDialog";
@@ -31,6 +32,7 @@ export function App({ db }: { db?: Db }) {
   const [sharing, setSharing] = useState(false);
   const [settings, setSettings] = useState(false);
   const [aiPlan, setAiPlan] = useState(false);
+  const [aiChat, setAiChat] = useState(false);
   const [aiDay, setAiDay] = useState<{ stop: Stop; date: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const data = useTripData(repo, open);
@@ -54,6 +56,7 @@ export function App({ db }: { db?: Db }) {
   const tip = useMemo(() => (open ? nextTip({ startDate: open.startDate, ...data }) : null), [open, data]);
 
   const home = () => {
+    setAiChat(false);
     setOpen(null);
     setSharing(false);
     setSelected(null);
@@ -68,13 +71,14 @@ export function App({ db }: { db?: Db }) {
       {sharing && open && <ShareDialog sync={sync} trip={open} onClose={() => setSharing(false)} />}
       {aiPlan && repo && open && <AiPlanDialog repo={repo} trip={open} stops={data.stops} onDone={data.reload} onClose={() => setAiPlan(false)} onNeedKey={() => setSettings(true)} />}
       {aiDay && repo && open && <AiDayDialog repo={repo} trip={open} stop={aiDay.stop} date={aiDay.date} items={data.items.filter((i) => i.date === aiDay.date)} onDone={data.reload} onClose={() => setAiDay(null)} onNeedKey={() => setSettings(true)} />}
+      {aiChat && repo && open && <AiChatDialog repo={repo} trip={open} stops={data.stops} items={data.items} onClose={() => setAiChat(false)} onNeedKey={() => setSettings(true)} />}
       <section aria-label="Trip planner" className="absolute bottom-6 left-6 top-[84px] flex w-[360px] max-w-[calc(100%-3rem)] flex-col rounded-[20px] bg-panel p-[22px] shadow-card">
         {state.status === "loading" && <p className="text-ink-soft">Opening your trips…</p>}
         {state.status === "error" && <p role="alert" className="text-accent">{state.message}</p>}
         {repo && !open && <TripList repo={repo} trips={trips} onChange={loadTrips} onOpen={(t) => { setOpen(t); setTab("itinerary"); }} />}
         {repo && open && (
           <>
-            {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} onPlanAi={() => (sync.email ? setAiPlan(true) : setSettings(true))} onFillDay={(stop, date) => (sync.email ? setAiDay({ stop, date }) : setSettings(true))} />}
+            {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} onPlanAi={() => (sync.email ? setAiPlan(true) : setSettings(true))} onAsk={() => (sync.email ? setAiChat(true) : setSettings(true))} onFillDay={(stop, date) => (sync.email ? setAiDay({ stop, date }) : setSettings(true))} />}
             {tab !== "itinerary" && (
               <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
                 {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} />}
