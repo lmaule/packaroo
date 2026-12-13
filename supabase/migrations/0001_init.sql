@@ -161,6 +161,8 @@ begin
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
+-- Accounts created before this script ran still need a profile.
+insert into profile (user_id, email) select id, lower(email) from auth.users where email is not null on conflict do nothing;
 
 alter table profile enable row level security;
 alter table trip enable row level security;
