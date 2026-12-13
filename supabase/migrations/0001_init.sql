@@ -1,4 +1,4 @@
--- Waymark cloud schema. Paste this whole file into the Supabase SQL Editor and run it once.
+-- Waymark cloud schema. Paste this whole file into the Supabase SQL Editor and run it once, then run 0002 and 0003.
 -- Every trip table mirrors the local SQLite table, plus a server-assigned `seq` that clients use to pull changes.
 
 create sequence if not exists change_seq;
@@ -161,6 +161,8 @@ begin
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
+-- Accounts created before this script ran still need a profile.
+insert into profile (user_id, email) select id, lower(email) from auth.users where email is not null on conflict do nothing;
 
 alter table profile enable row level security;
 alter table trip enable row level security;
