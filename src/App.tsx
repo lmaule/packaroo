@@ -90,7 +90,7 @@ export function App({ db }: { db?: Db }) {
           <>
             {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} onPlanAi={() => (sync.email ? setAiPlan(true) : setSettings(true))} onAsk={() => (sync.email ? setAiChat(true) : setSettings(true))} onFillDay={(stop, date) => (sync.email ? setAiDay({ stop, date }) : setSettings(true))} />}
             {tab !== "itinerary" && (
-              <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+              <div className="-mx-2 -my-1 min-h-0 flex-1 overflow-y-auto px-2 py-1">
                 {tab === "today" && <TodayPanel repo={repo} trip={open} days={data.days} stops={data.stops} items={data.items} onChange={data.reload} onTab={setTab} />}
                 {tab === "journal" && <JournalPanel repo={repo} trip={open} days={data.days} stops={data.stops} items={data.items} version={remoteVersion} today={new Date().toLocaleDateString("sv")} />}
                 {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} version={remoteVersion} onImport={() => (sync.email ? setAiImport(true) : setSettings(true))} />}

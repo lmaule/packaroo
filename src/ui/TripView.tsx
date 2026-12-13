@@ -73,7 +73,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onAsk
           </div>
         </div>
       )}
-      <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+      <div className="-mx-2 -my-1 min-h-0 flex-1 overflow-y-auto px-2 py-1">
         {stops.length === 0 ? (
           <p className="text-sm text-ink-soft">Add a city to start building your route. It appears on the map straight away.</p>
         ) : (
