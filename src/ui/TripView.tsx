@@ -13,12 +13,13 @@ interface Props {
   selected: string | null;
   onSelect: (stopId: string | null) => void;
   onPlanAi?: () => void;
+  onAsk?: () => void;
   onFillDay?: (stop: Stop, date: string) => void;
 }
 
 const MODE_LABEL: Record<LegMode, string> = { flight: "Flight", train: "Train", bus: "Bus", car: "Car", ferry: "Ferry", walk: "Walk", other: "Other" };
 
-export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFillDay }: Props) {
+export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onAsk, onFillDay }: Props) {
   const { stops, items, legs, reload } = data;
   const [dragStop, setDragStop] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -140,6 +141,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFil
         <button type="button" onClick={() => setAdding((a) => !a)} className="btn btn-primary">{adding ? "Cancel" : "Add a stop"}</button>
         {stops.length > 2 && <button type="button" onClick={suggestOrder} className="btn">Suggest a shorter route</button>}
         {onPlanAi && <button type="button" onClick={onPlanAi} className="btn">Plan route with AI</button>}
+        {onAsk && <button type="button" onClick={onAsk} className="btn">Ask about this trip</button>}
       </div>
     </>
   );
