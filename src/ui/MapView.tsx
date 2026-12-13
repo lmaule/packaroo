@@ -38,7 +38,7 @@ export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedI
       pin.textContent = String(i + 1);
       pin.setAttribute("aria-hidden", "true");
       pin.style.cssText =
-        "display:grid;place-items:center;width:30px;height:30px;border-radius:999px;border:2px solid #fff;color:#fff;font:700 13px var(--font-sans);box-shadow:0 2px 8px rgba(43,23,16,.35);transition:transform .15s;background:#C2410C;" +
+        "display:grid;place-items:center;width:30px;height:30px;border-radius:999px;border:2px solid #fff;color:#fff;font:700 13px var(--font-sans);box-shadow:0 2px 8px rgba(31,51,38,.35);transition:transform .15s;background:#3F7D58;" +
         (s.id === selectedId ? "transform:scale(1.25);" : "");
       return new maplibregl.Marker({ element: pin }).setLngLat([s.place.lon, s.place.lat]).addTo(map);
     });
@@ -53,7 +53,7 @@ export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedI
         type: "line",
         source: "route",
         layout: { "line-cap": "round" },
-        paint: { "line-color": "#C2410C", "line-width": 3, "line-dasharray": [1, 2] },
+        paint: { "line-color": "#3F7D58", "line-width": 3, "line-dasharray": [1, 2] },
       });
     }
     if (coords.length > 0) {

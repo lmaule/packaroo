@@ -3,38 +3,38 @@
 /* Sunset palette (light), chosen from the design mockups. */
 @theme {
   --font-sans: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
-  --color-land: #f8eee6;
-  --color-water: #d9e6ee;
-  --color-panel: #ffffff;
-  --color-field: #f8eee6;
-  --color-line: #f0dfd2;
-  --color-ink: #2b1710;
-  --color-ink-soft: #6f5446;
-  --color-accent: #c2410c;
+  --color-land: #e9f0e3;
+  --color-water: #d6e6ea;
+  --color-panel: #fafcf6;
+  --color-field: #edf3e6;
+  --color-line: #d7e3cf;
+  --color-ink: #1f3326;
+  --color-ink-soft: #546b59;
+  --color-accent: #3f7d58;
   --color-on-accent: #ffffff;
-  --color-accent-tint: #fbe5d6;
-  --color-assistant: #3a1a10;
-  --color-assistant-line: #8a5a45;
-  --color-assistant-hi: #ffc9a8;
-  --shadow-card: 0 8px 28px rgba(43, 23, 16, 0.16);
-  --shadow-pill: 0 4px 18px rgba(43, 23, 16, 0.16);
+  --color-accent-tint: #dcebdc;
+  --color-assistant: #24402e;
+  --color-assistant-line: #4d7a5a;
+  --color-assistant-hi: #b9d9bf;
+  --shadow-card: 0 8px 28px rgba(31, 51, 38, 0.16);
+  --shadow-pill: 0 4px 18px rgba(31, 51, 38, 0.16);
 }
 
 /* Sunset after dark: the same warm browns and burnt orange, lifted for contrast. */
 :root[data-theme="dark"] {
-  --color-land: #1b120e;
-  --color-water: #22303a;
-  --color-panel: #2a1b14;
-  --color-field: #20140f;
-  --color-line: #3d2a20;
-  --color-ink: #fbefe6;
-  --color-ink-soft: #cdb3a3;
-  --color-accent: #ff8a4c;
-  --color-on-accent: #2b1710;
-  --color-accent-tint: #4a2817;
-  --color-assistant: #3a1a10;
-  --color-assistant-line: #8a5a45;
-  --color-assistant-hi: #ffc9a8;
+  --color-land: #121a14;
+  --color-water: #1b2a2e;
+  --color-panel: #1c2a20;
+  --color-field: #15201a;
+  --color-line: #2d4034;
+  --color-ink: #eaf3e6;
+  --color-ink-soft: #a9bfae;
+  --color-accent: #7fc596;
+  --color-on-accent: #10241a;
+  --color-accent-tint: #25402e;
+  --color-assistant: #24402e;
+  --color-assistant-line: #4d7a5a;
+  --color-assistant-hi: #b9d9bf;
   --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.45);
   --shadow-pill: 0 4px 18px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
