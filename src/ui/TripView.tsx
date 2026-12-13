@@ -1,3 +1,4 @@
+import { SlideDelete } from "./SlideDelete";
 import { Fragment, useRef, useState } from "react";
 import { addDays, formatDate, formatRange, stopArrivals, tripDays } from "../domain/dates";
 import { searchPlaces } from "../domain/geocode";
@@ -98,6 +99,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onAsk
                     }}
                     className={"group rounded-2xl px-2 py-2 " + (open ? "bg-field" : "")}
                   >
+                    <SlideDelete label={`Remove ${s.place.name}`} onDelete={() => run(() => repo.removeStop(s.id))}>
                     <div className="flex items-center gap-3">
                       <button type="button" onClick={() => onSelect(open ? null : s.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                         <span className="num">{i + 1}</span>
@@ -111,9 +113,9 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onAsk
                       <span className="flex opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                         <button type="button" className="btn btn-quiet" aria-label={`Move ${s.place.name} up`} disabled={i === 0} onClick={() => moveStop(i, i - 1)}>↑</button>
                         <button type="button" className="btn btn-quiet" aria-label={`Move ${s.place.name} down`} disabled={i === stops.length - 1} onClick={() => moveStop(i, i + 1)}>↓</button>
-                        <button type="button" className="btn btn-quiet" aria-label={`Remove ${s.place.name}`} onClick={() => run(() => repo.removeStop(s.id))}>✕</button>
                       </span>
                     </div>
+                    </SlideDelete>
                     {open && (
                       <div className="mt-3 flex flex-col gap-3 pl-[52px]">
                         <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -168,9 +170,10 @@ function DayBlock({ date, items, onAdd, onRemove, onMove, onFill }: {
         {items.map((it) => (
           <li key={it.id} draggable onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", `plan:${it.id}`); }}
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, it.id)}
-            className="group/item flex cursor-grab items-center justify-between rounded-lg py-1 text-sm">
-            <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />{it.title}</span>
-            <button type="button" aria-label={`Remove ${it.title}`} onClick={() => onRemove(it.id)} className="btn btn-quiet opacity-0 focus-visible:opacity-100 group-hover/item:opacity-100">✕</button>
+            className="cursor-grab text-sm">
+            <SlideDelete label={`Remove ${it.title}`} onDelete={() => onRemove(it.id)}>
+              <span className="flex items-center gap-2 py-1"><span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />{it.title}</span>
+            </SlideDelete>
           </li>
         ))}
       </ul>

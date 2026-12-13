@@ -1,3 +1,4 @@
+import { SlideDelete } from "./SlideDelete";
 import { useCallback, useEffect, useState } from "react";
 import type { Idea } from "../domain/extras";
 import { ExtrasRepo } from "../domain/extras";
@@ -32,7 +33,7 @@ export function IdeasPanel({ repo, trip, days, onChange, onImport, version }: { 
       {error && <p role="alert" className="text-sm font-semibold text-accent">{error}</p>}
       <ul className="flex flex-col gap-1">
         {ideas.map((i) => (
-          <li key={i.id} className="flex items-center gap-2 text-sm">
+          <li key={i.id}><SlideDelete label={`Remove idea ${i.title}`} onDelete={() => act(() => extras.removeIdea(i.id))}><div className="flex items-center gap-2 py-1 text-sm">
             <span className="flex-1">{i.title}</span>
             {days.length > 0 && (
               <select aria-label={`Add ${i.title} to a day`} value="" className="field"
@@ -41,8 +42,7 @@ export function IdeasPanel({ repo, trip, days, onChange, onImport, version }: { 
                 {days.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             )}
-            <button type="button" aria-label={`Remove idea ${i.title}`} onClick={() => act(() => extras.removeIdea(i.id))} className="btn btn-quiet">✕</button>
-          </li>
+          </div></SlideDelete></li>
         ))}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); act(async () => { await extras.addIdea(trip.id, title); setTitle(""); }); }}>
