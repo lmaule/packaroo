@@ -1,3 +1,4 @@
+-- Unused: voting and who-owes-who were removed from the app. Kept so existing projects and new ones stay identical; safe to run or skip.
 -- Idea voting and who-paid. Run once in the SQL Editor, after 0001.
 
 alter table expense add column paid_by text;

@@ -3,13 +3,13 @@ import type { Idea } from "../domain/extras";
 import { ExtrasRepo } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function IdeasPanel({ repo, trip, days, userId, onChange }: { repo: TripRepo; trip: Trip; days: string[]; userId: string | null; onChange: () => void }) {
+export function IdeasPanel({ repo, trip, days, onChange }: { repo: TripRepo; trip: Trip; days: string[]; onChange: () => void }) {
   const extras = new ExtrasRepo(repo.db);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => new ExtrasRepo(repo.db).listIdeas(trip.id).then((l) => setIdeas([...l].sort((a, b) => b.votes.length - a.votes.length))), [repo, trip.id]);
+  const load = useCallback(() => new ExtrasRepo(repo.db).listIdeas(trip.id).then(setIdeas), [repo, trip.id]);
   useEffect(() => {
     load();
   }, [load]);
@@ -34,13 +34,6 @@ export function IdeasPanel({ repo, trip, days, userId, onChange }: { repo: TripR
         {ideas.map((i) => (
           <li key={i.id} className="flex items-center gap-2 text-sm">
             <span className="flex-1">{i.title}</span>
-            {userId && (
-              <button type="button" aria-pressed={i.votes.includes(userId)} aria-label={`Vote for ${i.title}`} onClick={() => act(() => extras.toggleVote(trip.id, i.id, userId))}
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${i.votes.includes(userId) ? "bg-accent text-on-accent" : "bg-accent-tint text-accent"}`}>
-                ▲ {i.votes.length}
-              </button>
-            )}
-            {!userId && i.votes.length > 0 && <span className="text-xs text-ink-soft">▲ {i.votes.length}</span>}
             {days.length > 0 && (
               <select aria-label={`Add ${i.title} to a day`} value="" className="field"
                 onChange={(e) => e.target.value && act(async () => { await repo.addPlanItem(trip.id, e.target.value, i.title); await extras.removeIdea(i.id); })}>
