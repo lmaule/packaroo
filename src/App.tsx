@@ -73,7 +73,7 @@ export function App({ db }: { db?: Db }) {
     <main className="relative h-screen overflow-hidden bg-land">
       <MapView stops={open ? data.stops : []} selectedId={selected} theme={theme} />
       <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} sync={sync} onShare={open && sync.email ? () => setSharing(true) : undefined} onSettings={() => setSettings(true)} />
-      {settings && <SettingsDialog signedIn={sync.email !== null} onClose={() => setSettings(false)} onKeyChange={() => {}} />}
+      {settings && <SettingsDialog signedIn={sync.email !== null} onClose={() => setSettings(false)} onKeyChange={() => {}} repo={repo} trip={open} sync={sync} onRestored={() => { reloadAll.current(); }} />}
       {sharing && open && <ShareDialog sync={sync} trip={open} onClose={() => setSharing(false)} />}
       {aiPlan && repo && open && <AiPlanDialog repo={repo} trip={open} stops={data.stops} onDone={data.reload} onClose={() => setAiPlan(false)} onNeedKey={() => setSettings(true)} />}
       {aiDay && repo && open && <AiDayDialog repo={repo} trip={open} stop={aiDay.stop} date={aiDay.date} items={data.items.filter((i) => i.date === aiDay.date)} onDone={data.reload} onClose={() => setAiDay(null)} onNeedKey={() => setSettings(true)} />}
