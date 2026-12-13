@@ -70,6 +70,7 @@ describe("ideas and budget", () => {
     await user.selectOptions(await screen.findByLabelText("Add Louvre to a day"), screen.getAllByRole("option", { name: /^2\d{3}-/ })[0]);
     await waitFor(() => expect(screen.queryByLabelText("Add Louvre to a day")).not.toBeInTheDocument());
     await tab(user, "Budget");
+    await user.click(screen.getByRole("button", { name: "+ Add expense" }));
     await user.type(screen.getByLabelText("Expense"), "Hotel");
     await user.type(screen.getByLabelText("Amount"), "100");
     await user.clear(screen.getByLabelText("Currency"));
@@ -77,7 +78,7 @@ describe("ideas and budget", () => {
     await user.clear(screen.getByLabelText(/^Rate/));
     await user.type(screen.getByLabelText(/^Rate/), "1.1");
     await user.click(screen.getByRole("button", { name: "Add expense" }));
-    expect(await screen.findByText(/Total spent/)).toHaveTextContent("$110.00");
+    expect(await screen.findByTestId("total-spent")).toHaveTextContent("$110.00");
   });
 
   it("shows a validation error for a bad amount", async () => {
@@ -86,6 +87,7 @@ describe("ideas and budget", () => {
     await user.type(await screen.findByLabelText("Trip name"), "T");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
     await tab(user, "Budget");
+    await user.click(await screen.findByRole("button", { name: "+ Add expense" }));
     await user.type(await screen.findByLabelText("Expense"), "Snack");
     await user.type(screen.getByLabelText("Amount"), "abc");
     await user.click(screen.getByRole("button", { name: "Add expense" }));
@@ -101,12 +103,14 @@ describe("home currency picker and packing", () => {
     await user.selectOptions(screen.getByLabelText("Home currency"), "GBP");
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
     await tab(user, "Budget");
+    await user.click(await screen.findByRole("button", { name: "+ Add expense" }));
     await user.type(await screen.findByLabelText("Expense"), "Tea");
     await user.type(screen.getByLabelText("Amount"), "4");
     await user.click(screen.getByRole("button", { name: "Add expense" }));
-    expect(await screen.findByText(/Total spent/)).toHaveTextContent("£4.00");
+    expect(await screen.findByTestId("total-spent")).toHaveTextContent("£4.00");
 
-    expect(screen.getByRole("option", { name: "Food" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "+ Add expense" }));
+    expect(await screen.findByRole("option", { name: "Food" })).toBeInTheDocument();
     await tab(user, "Packing");
     expect(await screen.findByText(/0 of 35 packed/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("New packing item"), "Umbrella{Enter}");
