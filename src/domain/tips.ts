@@ -2,7 +2,7 @@ import { tripDays } from "./dates";
 import type { PackingItem } from "./extras";
 import type { Leg, PlanItem, Stop } from "./trips";
 
-export type Tab = "itinerary" | "ideas" | "bookings" | "packing" | "budget";
+export type Tab = "itinerary" | "today" | "journal" | "ideas" | "bookings" | "packing" | "budget";
 export interface Tip {
   text: string;
   action: string;

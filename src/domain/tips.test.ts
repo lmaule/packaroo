@@ -6,7 +6,7 @@ const stop = (id: string, name: string, nights: number): Stop => ({ id, tripId: 
 const a = stop("a", "Hanoi", 1);
 const b = stop("b", "Hue", 1);
 const leg: Leg = { id: "l", tripId: "t", fromStopId: "a", toStopId: "b", mode: "train", departTime: null, notes: "" };
-const item = (date: string): PlanItem => ({ id: date, tripId: "t", date, title: "x", startTime: null, notes: "", position: 0 });
+const item = (date: string): PlanItem => ({ id: date, tripId: "t", date, title: "x", startTime: null, notes: "", position: 0, done: false });
 const base = { startDate: "2027-08-01", stops: [a, b], legs: [leg], items: [], packing: [] };
 
 describe("nextTip", () => {

@@ -5,6 +5,8 @@ import type { SyncState } from "../sync/useSync";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "itinerary", label: "Itinerary" },
+  { id: "today", label: "Today" },
+  { id: "journal", label: "Journal" },
   { id: "ideas", label: "Ideas" },
   { id: "bookings", label: "Bookings" },
   { id: "packing", label: "Packing" },

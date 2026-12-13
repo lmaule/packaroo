@@ -30,6 +30,7 @@ export interface PlanItem {
   startTime: string | null;
   notes: string;
   position: number;
+  done: boolean;
 }
 export const LEG_MODES = ["flight", "train", "bus", "car", "ferry", "walk", "other"] as const;
 export type LegMode = (typeof LEG_MODES)[number];
@@ -153,13 +154,13 @@ export class TripRepo {
 
   async listPlanItems(tripId: string): Promise<PlanItem[]> {
     const rows = await this.db.select<{
-      id: string; trip_id: string; date: string; title: string; start_time: string | null; notes: string; position: number;
+      id: string; trip_id: string; date: string; title: string; start_time: string | null; notes: string; position: number; done: number;
     }>(
-      "SELECT id, trip_id, date, title, start_time, notes, position FROM plan_item WHERE trip_id = ? AND deleted = 0 ORDER BY date, position",
+      "SELECT id, trip_id, date, title, start_time, notes, position, done FROM plan_item WHERE trip_id = ? AND deleted = 0 ORDER BY date, position",
       [tripId],
     );
     return rows.map((r) => ({
-      id: r.id, tripId: r.trip_id, date: r.date, title: r.title, startTime: r.start_time, notes: r.notes, position: r.position,
+      id: r.id, tripId: r.trip_id, date: r.date, title: r.title, startTime: r.start_time, notes: r.notes, position: r.position, done: r.done === 1,
     }));
   }
 
@@ -175,7 +176,11 @@ export class TripRepo {
       "INSERT INTO plan_item (id, trip_id, date, title, start_time, notes, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [id, tripId, date, clean, startTime, notes, next, now()],
     );
-    return { id, tripId, date, title: clean, startTime, notes, position: next };
+    return { id, tripId, date, title: clean, startTime, notes, position: next, done: false };
+  }
+
+  async setPlanItemDone(id: string, done: boolean): Promise<void> {
+    await this.db.execute("UPDATE plan_item SET done = ?, updated_at = ? WHERE id = ?", [done ? 1 : 0, now(), id]);
   }
 
   async removePlanItem(id: string): Promise<void> {

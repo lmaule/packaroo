@@ -8,7 +8,7 @@ const stop = (id: string, name: string, nights: number, position: number): Stop 
 describe("summarizeTrip", () => {
   it("lists stops with dates, plans and bookings but never confirmation codes", () => {
     const text = summarizeTrip(trip, [stop("a", "Tokyo", 3, 0), stop("b", "Kyoto", 2, 1)],
-      [{ id: "i", tripId: "t", date: "2027-04-02", title: "teamLab", startTime: "10:00", notes: "", position: 0 }],
+      [{ id: "i", tripId: "t", date: "2027-04-02", title: "teamLab", startTime: "10:00", notes: "", position: 0, done: false }],
       [{ id: "b", tripId: "t", kind: "stay", title: "Hotel Gracery", date: "2027-04-01", confirmation: "SECRET123" }]);
     expect(text).toContain("Stop: Tokyo, 2027-04-01 to 2027-04-04, 3 nights");
     expect(text).toContain("Stop: Kyoto, 2027-04-04 to 2027-04-06, 2 nights");

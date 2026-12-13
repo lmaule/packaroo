@@ -131,6 +131,25 @@ const MIGRATIONS: string[] = [
    );
    ALTER TABLE packing_item ADD COLUMN category_id TEXT;
    CREATE INDEX idx_packing_category_trip ON packing_category(trip_id);`,
+  // On the trip: plans can be ticked off, and the journal keeps one text entry per note. Photos stay on this computer only (not synced).
+  `ALTER TABLE plan_item ADD COLUMN done INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE journal_entry (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     date TEXT NOT NULL,
+     body TEXT NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX idx_journal_trip ON journal_entry(trip_id, date);
+   CREATE TABLE journal_photo (
+     id TEXT PRIMARY KEY,
+     entry_id TEXT NOT NULL,
+     trip_id TEXT NOT NULL,
+     data TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   );
+   CREATE INDEX idx_journal_photo_entry ON journal_photo(entry_id);`,
 ];
 
 const inFlight = new WeakMap<Db, Promise<void>>();
