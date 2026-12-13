@@ -14,6 +14,7 @@ import { useTheme } from "./ui/theme";
 import { TripList } from "./ui/TripList";
 import { TripView } from "./ui/TripView";
 import { useRepo } from "./ui/useRepo";
+import { AiPlanDialog } from "./ui/AiPlanDialog";
 import { SettingsDialog } from "./ui/SettingsDialog";
 import { ShareDialog } from "./ui/ShareDialog";
 import { useSync } from "./sync/useSync";
@@ -28,6 +29,7 @@ export function App({ db }: { db?: Db }) {
   const [tab, setTab] = useState<Tab>("itinerary");
   const [sharing, setSharing] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [aiPlan, setAiPlan] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const data = useTripData(repo, open);
   const [remoteVersion, setRemoteVersion] = useState(0);
@@ -62,13 +64,14 @@ export function App({ db }: { db?: Db }) {
       <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} sync={sync} onShare={open && sync.email ? () => setSharing(true) : undefined} onSettings={() => setSettings(true)} />
       {settings && <SettingsDialog signedIn={sync.email !== null} onClose={() => setSettings(false)} onKeyChange={() => {}} />}
       {sharing && open && <ShareDialog sync={sync} trip={open} onClose={() => setSharing(false)} />}
+      {aiPlan && repo && open && <AiPlanDialog repo={repo} trip={open} stops={data.stops} onDone={data.reload} onClose={() => setAiPlan(false)} onNeedKey={() => setSettings(true)} />}
       <section aria-label="Trip planner" className="absolute bottom-6 left-6 top-[84px] flex w-[360px] max-w-[calc(100%-3rem)] flex-col rounded-[20px] bg-panel p-[22px] shadow-card">
         {state.status === "loading" && <p className="text-ink-soft">Opening your trips…</p>}
         {state.status === "error" && <p role="alert" className="text-accent">{state.message}</p>}
         {repo && !open && <TripList repo={repo} trips={trips} onChange={loadTrips} onOpen={(t) => { setOpen(t); setTab("itinerary"); }} />}
         {repo && open && (
           <>
-            {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} />}
+            {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} onPlanAi={() => (sync.email ? setAiPlan(true) : setSettings(true))} />}
             {tab !== "itinerary" && (
               <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
                 {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} />}
