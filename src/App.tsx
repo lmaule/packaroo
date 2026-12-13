@@ -88,11 +88,11 @@ export function App({ db }: { db?: Db }) {
           <>
             {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} onPlanAi={() => (sync.email ? setAiPlan(true) : setSettings(true))} onAsk={() => (sync.email ? setAiChat(true) : setSettings(true))} onFillDay={(stop, date) => (sync.email ? setAiDay({ stop, date }) : setSettings(true))} />}
             {tab !== "itinerary" && (
-              <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
-                {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} onImport={() => (sync.email ? setAiImport(true) : setSettings(true))} />}
-                {tab === "bookings" && <BookingsPanel repo={repo} trip={open} onExtract={() => (sync.email ? setAiBooking(true) : setSettings(true))} />}
-                {tab === "packing" && <PackingPanel repo={repo} trip={open} onChange={data.reload} />}
-                {tab === "budget" && <BudgetPanel repo={repo} trip={open} />}
+              <div className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
+                {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} version={remoteVersion} onImport={() => (sync.email ? setAiImport(true) : setSettings(true))} />}
+                {tab === "bookings" && <BookingsPanel repo={repo} trip={open} version={remoteVersion} onExtract={() => (sync.email ? setAiBooking(true) : setSettings(true))} />}
+                {tab === "packing" && <PackingPanel repo={repo} trip={open} version={remoteVersion} onChange={data.reload} />}
+                {tab === "budget" && <BudgetPanel repo={repo} trip={open} version={remoteVersion} />}
               </div>
             )}
           </>

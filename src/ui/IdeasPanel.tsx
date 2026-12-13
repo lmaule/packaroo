@@ -3,13 +3,13 @@ import type { Idea } from "../domain/extras";
 import { ExtrasRepo } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function IdeasPanel({ repo, trip, days, onChange, onImport }: { repo: TripRepo; trip: Trip; days: string[]; onChange: () => void; onImport?: () => void }) {
+export function IdeasPanel({ repo, trip, days, onChange, onImport, version }: { version?: number; repo: TripRepo; trip: Trip; days: string[]; onChange: () => void; onImport?: () => void }) {
   const extras = new ExtrasRepo(repo.db);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => new ExtrasRepo(repo.db).listIdeas(trip.id).then(setIdeas), [repo, trip.id]);
+  const load = useCallback(() => new ExtrasRepo(repo.db).listIdeas(trip.id).then(setIdeas), [repo, trip.id, version]);
   useEffect(() => {
     load();
   }, [load]);

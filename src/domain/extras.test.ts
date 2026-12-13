@@ -1,6 +1,6 @@
 import { createTestDb } from "../test-db";
 import { TripRepo } from "./trips";
-import { ExtrasRepo, parseAmount, totalsByCategory } from "./extras";
+import { ExtrasRepo, PACKING_DEFAULTS, parseAmount, totalsByCategory } from "./extras";
 
 async function setup() {
   const db = await createTestDb();
@@ -63,6 +63,41 @@ describe("packing and bookings", () => {
     expect(list).toHaveLength(1);
     expect(list[0].checked).toBe(true);
     await expect(extras.addPacking(trip.id, "  ")).rejects.toThrow(/title/i);
+  });
+
+  it("seeds default categories, adds custom ones and deletes any of them with their items", async () => {
+    const { extras, trip } = await setup();
+    await extras.seedPackingDefaults(trip.id);
+    let cats = await extras.listPackingCategories(trip.id);
+    expect(cats.map((c) => c.name)).toEqual(PACKING_DEFAULTS.map((d) => d.name));
+    const total = PACKING_DEFAULTS.reduce((n, d) => n + d.items.length, 0);
+    expect(await extras.listPacking(trip.id)).toHaveLength(total);
+
+    const beach = await extras.addPackingCategory(trip.id, " Beach ", "beach");
+    await extras.addPacking(trip.id, "Snorkel", beach.id);
+    await expect(extras.addPackingCategory(trip.id, "beach", "beach")).rejects.toThrow(/already/i);
+    await expect(extras.addPackingCategory(trip.id, "  ", "beach")).rejects.toThrow(/title/i);
+    await expect(extras.addPackingCategory(trip.id, "X", "nope" as never)).rejects.toThrow(/icon/i);
+
+    await extras.removePackingCategory(trip.id, cats[0].id); // a default
+    await extras.removePackingCategory(trip.id, beach.id); // a custom one
+    cats = await extras.listPackingCategories(trip.id);
+    expect(cats.map((c) => c.name)).not.toContain("Clothing");
+    expect(cats.map((c) => c.name)).not.toContain("Beach");
+    const left = await extras.listPacking(trip.id);
+    expect(left).toHaveLength(total - PACKING_DEFAULTS[0].items.length);
+    expect(left.some((i) => i.label === "Snorkel")).toBe(false);
+    // A deleted default can be added back.
+    await extras.addPackingCategory(trip.id, "Clothing", "clothing", PACKING_DEFAULTS[0].items);
+    expect(await extras.listPacking(trip.id)).toHaveLength(total);
+  });
+
+  it("keeps items without a category and removes them as the Other group", async () => {
+    const { extras, trip } = await setup();
+    await extras.addPacking(trip.id, "Umbrella");
+    expect((await extras.listPacking(trip.id))[0].categoryId).toBeNull();
+    await extras.removePackingCategory(trip.id, null);
+    expect(await extras.listPacking(trip.id)).toEqual([]);
   });
 
   it("lists bookings by date with undated last and validates input", async () => {
