@@ -101,6 +101,23 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE place ADD COLUMN trip_id TEXT;
    UPDATE place SET trip_id = (SELECT s.trip_id FROM stop s WHERE s.place_id = place.id LIMIT 1);
    CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  // Voting and who-owes-who. `member` is a local cache of who can see each trip (refreshed from the cloud, never pushed).
+  `CREATE TABLE idea_vote (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     idea_id TEXT NOT NULL REFERENCES idea(id),
+     user_id TEXT NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   CREATE INDEX idx_vote_idea ON idea_vote(idea_id);
+   ALTER TABLE expense ADD COLUMN paid_by TEXT;
+   CREATE TABLE member (
+     trip_id TEXT NOT NULL,
+     user_id TEXT NOT NULL,
+     email TEXT NOT NULL,
+     PRIMARY KEY (trip_id, user_id)
+   );`,
 ];
 
 const inFlight = new WeakMap<Db, Promise<void>>();

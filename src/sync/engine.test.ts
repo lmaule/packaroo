@@ -154,4 +154,21 @@ describe("syncOnce", () => {
     expect((await a.trips.listLegs(trip.id)).map((l) => l.mode)).toEqual(["bus"]);
     expect((await b.trips.listLegs(trip.id)).map((l) => l.mode)).toEqual(["bus"]);
   });
+
+  it("syncs votes and who paid", async () => {
+    const cloud = new FakeRemote();
+    const a = await device();
+    const b = await device();
+    const trip = await a.trips.createTrip({ title: "T", startDate: "2027-05-01" });
+    const idea = await a.extras.addIdea(trip.id, "Beach");
+    await a.extras.toggleVote(trip.id, idea.id, "ua");
+    await a.extras.addExpense(trip.id, { description: "Dinner", category: "food", amountMinor: 5000, currency: "USD", rate: 1, paidBy: "ua" });
+    await syncOnce(a.db, cloud);
+    await syncOnce(b.db, cloud);
+    await b.extras.toggleVote(trip.id, idea.id, "ub");
+    await syncOnce(b.db, cloud);
+    await syncOnce(a.db, cloud);
+    expect((await a.extras.listIdeas(trip.id))[0].votes.sort()).toEqual(["ua", "ub"]);
+    expect((await b.extras.listExpenses(trip.id))[0].paidBy).toBe("ua");
+  });
 });

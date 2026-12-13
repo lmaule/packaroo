@@ -68,10 +68,10 @@ export function App({ db }: { db?: Db }) {
             {tab === "itinerary" && <TripView repo={repo} trip={open} data={data} selected={selected} onSelect={setSelected} />}
             {tab !== "itinerary" && (
               <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
-                {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} />}
+                {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} userId={sync.userId} onChange={data.reload} />}
                 {tab === "bookings" && <BookingsPanel repo={repo} trip={open} />}
                 {tab === "packing" && <PackingPanel repo={repo} trip={open} onChange={data.reload} />}
-                {tab === "budget" && <BudgetPanel repo={repo} trip={open} />}
+                {tab === "budget" && <BudgetPanel repo={repo} trip={open} userId={sync.userId} />}
               </div>
             )}
           </>
