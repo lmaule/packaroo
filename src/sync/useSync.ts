@@ -110,7 +110,7 @@ export function useSync(db: Db | null, onRemoteChange: () => void): SyncState {
     const poll = setInterval(() => schedule(0), POLL_MS);
     const offWrites = onLocalWrite(() => schedule(PUSH_DELAY_MS));
     // Realtime tells us something changed; the pull itself is the same code path as everything else.
-    let channel = client.channel(`waymark-${userId}`);
+    let channel = client.channel(`packaroo-${userId}`);
     for (const t of SYNC_TABLES) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: t.name }, () => schedule(300));
     channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "trip_member" }, () => schedule(300));
     channel.subscribe();

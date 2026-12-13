@@ -1,4 +1,4 @@
-# Waymark
+# Packaroo
 
 A desktop travel planner with AI itinerary building. Built with Tauri 2, React and TypeScript.
 Targets Windows, macOS and Linux; iOS and Android come in version 2.
@@ -18,7 +18,7 @@ CI builds unsigned installers for all three systems on every push to `main` and 
 
 ## Cloud sync and sharing (optional)
 
-Waymark works fully offline with no account. To enable sign-in, sync, invites and live updates:
+Packaroo works fully offline with no account. To enable sign-in, sync, invites and live updates:
 
 1. Create a free [Supabase](https://supabase.com) project. In Authentication → Providers → Email, turn off "Confirm email".
 2. Run each file in `supabase/migrations/` once, in order, in the SQL Editor (0001, 0002, 0003), then `notify pgrst, 'reload schema';`.

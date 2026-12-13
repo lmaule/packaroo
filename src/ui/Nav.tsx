@@ -25,7 +25,7 @@ interface Props {
 export function Nav({ title, tab, onTab, onHome, theme, onToggleTheme, sync, onShare }: Props) {
   return (
     <nav aria-label="Main" className="absolute left-1/2 top-5 z-10 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-5 rounded-full bg-panel px-[22px] py-2 text-sm shadow-pill">
-      <button type="button" onClick={onHome} className="font-bold text-accent">Waymark</button>
+      <button type="button" onClick={onHome} className="font-bold text-accent">Packaroo</button>
       {title && (
         <>
           <span className="max-w-[180px] truncate font-semibold">{title}</span>
