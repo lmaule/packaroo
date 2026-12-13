@@ -54,7 +54,7 @@ export async function restoreBackup(db: Db, backup: Backup): Promise<number> {
       if (typeof row.id !== "string" || typeof row.updated_at !== "number") throw new Error(`The backup is damaged (${t.name}).`);
       const before = await db.select<{ updated_at: number }>(`SELECT updated_at FROM ${t.name} WHERE id = ?`, [row.id]);
       if (before.length && before[0].updated_at >= row.updated_at) continue;
-      await db.execute(sql, cols.map((c) => (row[c] === undefined ? null : row[c])));
+      await db.execute(sql, cols.map((c) => (row[c] === undefined ? (t.booleans.includes(c) ? 0 : null) : row[c])));
       written++;
     }
   }
