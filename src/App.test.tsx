@@ -106,8 +106,10 @@ describe("home currency picker and packing", () => {
     await user.click(screen.getByRole("button", { name: "Add expense" }));
     expect(await screen.findByText(/Total spent/)).toHaveTextContent("£4.00");
 
+    expect(screen.getByRole("option", { name: "Food" })).toBeInTheDocument();
     await tab(user, "Packing");
     await user.type(screen.getByLabelText("New packing item"), "Umbrella{Enter}");
+    expect(screen.getByLabelText("New packing item")).toHaveFocus();
     await user.click(await screen.findByRole("checkbox", { name: "Umbrella" }));
     expect(await screen.findByText(/1 of 1 packed/)).toBeInTheDocument();
 

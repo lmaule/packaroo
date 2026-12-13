@@ -3,11 +3,11 @@ import { ExtrasRepo } from "../domain/extras";
 import type { PackingItem } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function PackingPanel({ repo, trip, onChange }: { repo: TripRepo; trip: Trip; onChange?: () => void }) {
+export function PackingPanel({ repo, trip, onChange, version }: { version?: number; repo: TripRepo; trip: Trip; onChange?: () => void }) {
   const [items, setItems] = useState<PackingItem[]>([]);
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => new ExtrasRepo(repo.db).listPacking(trip.id).then(setItems), [repo, trip.id]);
+  const load = useCallback(() => new ExtrasRepo(repo.db).listPacking(trip.id).then(setItems), [repo, trip.id, version]);
   useEffect(() => {
     load();
   }, [load]);
