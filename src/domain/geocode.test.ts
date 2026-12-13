@@ -16,3 +16,12 @@ describe("parsePhoton", () => {
     expect(parsePhoton({ features: "x" })).toEqual([]);
   });
 });
+
+describe("distanceKm", () => {
+  it("measures roughly Paris to London", async () => {
+    const { distanceKm } = await import("./geocode");
+    const d = distanceKm({ lat: 48.8566, lon: 2.3522 }, { lat: 51.5074, lon: -0.1278 });
+    expect(d).toBeGreaterThan(335);
+    expect(d).toBeLessThan(350);
+  });
+});

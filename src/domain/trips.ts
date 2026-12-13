@@ -163,7 +163,7 @@ export class TripRepo {
     }));
   }
 
-  async addPlanItem(tripId: string, date: string, title: string, startTime: string | null = null): Promise<PlanItem> {
+  async addPlanItem(tripId: string, date: string, title: string, startTime: string | null = null, notes = ""): Promise<PlanItem> {
     const clean = validateTitle(title);
     if (startTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) throw new Error("Time must look like 09:30.");
     const [{ next }] = await this.db.select<{ next: number }>(
@@ -172,10 +172,10 @@ export class TripRepo {
     );
     const id = uuid();
     await this.db.execute(
-      "INSERT INTO plan_item (id, trip_id, date, title, start_time, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [id, tripId, date, clean, startTime, next, now()],
+      "INSERT INTO plan_item (id, trip_id, date, title, start_time, notes, position, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, tripId, date, clean, startTime, notes, next, now()],
     );
-    return { id, tripId, date, title: clean, startTime, notes: "", position: next };
+    return { id, tripId, date, title: clean, startTime, notes, position: next };
   }
 
   async removePlanItem(id: string): Promise<void> {

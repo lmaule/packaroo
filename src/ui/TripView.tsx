@@ -12,11 +12,12 @@ interface Props {
   selected: string | null;
   onSelect: (stopId: string | null) => void;
   onPlanAi?: () => void;
+  onFillDay?: (stop: Stop, date: string) => void;
 }
 
 const MODE_LABEL: Record<LegMode, string> = { flight: "Flight", train: "Train", bus: "Bus", car: "Car", ferry: "Ferry", walk: "Walk", other: "Other" };
 
-export function TripView({ repo, trip, data, selected, onSelect, onPlanAi }: Props) {
+export function TripView({ repo, trip, data, selected, onSelect, onPlanAi, onFillDay }: Props) {
   const { stops, items, legs, reload } = data;
   const [dragStop, setDragStop] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -97,7 +98,7 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi }: Pro
                           <input type="number" min={0} max={365} value={s.nights} aria-label={`Nights in ${s.place.name}`} onChange={(e) => run(() => repo.setNights(s.id, Number(e.target.value)))} className="field !w-20 !bg-panel" />
                         </label>
                         {days.filter((d) => d.stopId === s.id).map((d) => (
-                          <DayBlock key={d.date} date={d.date} items={items.filter((it) => it.date === d.date)}
+                          <DayBlock key={d.date} date={d.date} onFill={onFillDay && (() => onFillDay(s, d.date))} items={items.filter((it) => it.date === d.date)}
                             onAdd={(title) => run(() => repo.addPlanItem(trip.id, d.date, title))}
                             onRemove={(id) => run(() => repo.removePlanItem(id))}
                             onMove={(itemId, beforeId) => run(() => repo.movePlanItem(trip.id, itemId, d.date, beforeId))} />
@@ -121,8 +122,8 @@ export function TripView({ repo, trip, data, selected, onSelect, onPlanAi }: Pro
   );
 }
 
-function DayBlock({ date, items, onAdd, onRemove, onMove }: {
-  date: string; items: PlanItem[]; onAdd: (t: string) => void; onRemove: (id: string) => void; onMove: (itemId: string, beforeId: string | null) => void;
+function DayBlock({ date, items, onAdd, onRemove, onMove, onFill }: {
+  onFill?: () => void; date: string; items: PlanItem[]; onAdd: (t: string) => void; onRemove: (id: string) => void; onMove: (itemId: string, beforeId: string | null) => void;
 }) {
   const [text, setText] = useState("");
   const drop = (e: React.DragEvent, beforeId: string | null) => {
@@ -134,7 +135,10 @@ function DayBlock({ date, items, onAdd, onRemove, onMove }: {
   };
   return (
     <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => drop(e, null)}>
-      <p className="eyebrow mb-1 normal-case tracking-normal">{formatDate(date)}</p>
+      <div className="mb-1 flex items-center justify-between">
+        <p className="eyebrow normal-case tracking-normal">{formatDate(date)}</p>
+        {onFill && <button type="button" onClick={onFill} aria-label={`Fill ${formatDate(date)} with AI`} className="text-xs font-semibold text-accent hover:underline">Fill with AI</button>}
+      </div>
       <ul>
         {items.map((it) => (
           <li key={it.id} draggable onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", `plan:${it.id}`); }}

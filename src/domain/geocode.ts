@@ -32,10 +32,17 @@ export function parsePhoton(json: unknown): NewPlace[] {
   return out;
 }
 
-export async function searchPlaces(query: string, signal?: AbortSignal): Promise<NewPlace[]> {
+export async function searchPlaces(query: string, signal?: AbortSignal, near?: { lat: number; lon: number }): Promise<NewPlace[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const res = await fetch(`https://photon.komoot.io/api/?limit=6&q=${encodeURIComponent(q)}`, { signal });
+  const res = await fetch(`https://photon.komoot.io/api/?limit=6&q=${encodeURIComponent(q)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ""}`, { signal });
   if (!res.ok) throw new Error(`Place search failed (${res.status}).`);
   return parsePhoton(await res.json());
+}
+
+/** Great-circle distance in kilometres. */
+export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
 }
