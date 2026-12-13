@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CURRENCIES } from "../domain/extras";
+import { CURRENCIES, ExtrasRepo } from "../domain/extras";
 import { formatDate } from "../domain/dates";
 import type { Trip, TripRepo } from "../domain/trips";
 
@@ -25,6 +25,7 @@ export function TripList({ repo, trips, onChange, onOpen }: { repo: TripRepo; tr
     e.preventDefault();
     try {
       const t = await repo.createTrip({ title, startDate, homeCurrency: currency });
+      await new ExtrasRepo(repo.db).seedPackingDefaults(t.id);
       setTitle("");
       setError(null);
       onChange();

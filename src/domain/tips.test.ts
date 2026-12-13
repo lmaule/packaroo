@@ -22,7 +22,7 @@ describe("nextTip", () => {
   });
   it("then reminds about packing, then goes quiet", () => {
     const items = ["2027-08-01", "2027-08-02", "2027-08-03"].map(item);
-    const packing = [{ id: "1", tripId: "t", label: "Passport", checked: false }];
+    const packing = [{ id: "1", tripId: "t", label: "Passport", checked: false, categoryId: null }];
     expect(nextTip({ ...base, items, packing })?.tab).toBe("packing");
     expect(nextTip({ ...base, items, packing: [{ ...packing[0], checked: true }] })).toBeNull();
   });

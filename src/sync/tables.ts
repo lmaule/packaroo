@@ -17,6 +17,7 @@ export const SYNC_TABLES: SyncTable[] = [
   { name: "leg", columns: ["id", "trip_id", "from_stop_id", "to_stop_id", "mode", "depart_time", "notes"], booleans: [] },
   { name: "idea", columns: ["id", "trip_id", "title", "notes"], booleans: [] },
   { name: "expense", columns: ["id", "trip_id", "description", "category", "amount_minor", "currency", "rate", "home_minor"], booleans: [] },
-  { name: "packing_item", columns: ["id", "trip_id", "label", "checked"], booleans: ["checked"] },
+  { name: "packing_category", columns: ["id", "trip_id", "name", "icon", "position"], booleans: [] },
+  { name: "packing_item", columns: ["id", "trip_id", "label", "checked", "category_id"], booleans: ["checked"] },
   { name: "booking", columns: ["id", "trip_id", "kind", "title", "date", "confirmation"], booleans: [] },
 ];

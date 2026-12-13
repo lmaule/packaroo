@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { App } from "./App";
@@ -107,9 +107,32 @@ describe("home currency picker and packing", () => {
     expect(await screen.findByText(/Total spent/)).toHaveTextContent("£4.00");
 
     await tab(user, "Packing");
+    expect(await screen.findByText(/0 of 35 packed/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("New packing item"), "Umbrella{Enter}");
-    await user.click(await screen.findByRole("checkbox", { name: "Umbrella" }));
-    expect(await screen.findByText(/1 of 1 packed/)).toBeInTheDocument();
+    // Enter saves the item and leaves the box focused and empty for the next one.
+    expect(await screen.findByRole("checkbox", { name: "Umbrella" })).toBeInTheDocument();
+    expect(screen.getByLabelText("New packing item")).toHaveFocus();
+    expect(screen.getByLabelText("New packing item")).toHaveValue("");
+    await user.type(screen.getByLabelText("New packing item"), "Scarf{Enter}");
+    expect(await screen.findByRole("checkbox", { name: "Scarf" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Umbrella" }));
+    expect(await screen.findByText(/1 of 37 packed/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clothing, 1 of 11 packed" })).toBeInTheDocument();
+
+    // Switch category, then delete it with confirmation.
+    await user.click(screen.getByRole("button", { name: /^Toiletries/ }));
+    expect(screen.getByRole("checkbox", { name: "Deodorant" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete category" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete category" }));
+    expect(screen.queryByRole("button", { name: /^Toiletries/ })).not.toBeInTheDocument();
+
+    // Add your own category.
+    await user.click(screen.getByRole("button", { name: "New category" }));
+    await user.type(screen.getByLabelText("Name"), "Beach");
+    await user.click(screen.getByRole("button", { name: "Create category" }));
+    expect(await screen.findByRole("button", { name: "Beach, 0 of 0 packed" })).toBeInTheDocument();
+    // The deleted default is offered again.
+    expect(screen.getByRole("button", { name: "Add Toiletries category" })).toBeInTheDocument();
 
     await tab(user, "Bookings");
     await user.type(screen.getByLabelText("Booking"), "Hotel Alba");

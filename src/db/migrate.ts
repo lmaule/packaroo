@@ -119,6 +119,18 @@ const MIGRATIONS: string[] = [
      email TEXT NOT NULL,
      PRIMARY KEY (trip_id, user_id)
    );`,
+  // Packing categories. Existing items keep category_id NULL and show under "Other".
+  `CREATE TABLE packing_category (
+     id TEXT PRIMARY KEY,
+     trip_id TEXT NOT NULL REFERENCES trip(id),
+     name TEXT NOT NULL,
+     icon TEXT NOT NULL,
+     position INTEGER NOT NULL DEFAULT 0,
+     updated_at INTEGER NOT NULL,
+     deleted INTEGER NOT NULL DEFAULT 0
+   );
+   ALTER TABLE packing_item ADD COLUMN category_id TEXT;
+   CREATE INDEX idx_packing_category_trip ON packing_category(trip_id);`,
 ];
 
 const inFlight = new WeakMap<Db, Promise<void>>();
