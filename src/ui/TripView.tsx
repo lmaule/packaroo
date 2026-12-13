@@ -11,11 +11,12 @@ interface Props {
   data: TripData;
   selected: string | null;
   onSelect: (stopId: string | null) => void;
+  onPlanAi?: () => void;
 }
 
 const MODE_LABEL: Record<LegMode, string> = { flight: "Flight", train: "Train", bus: "Bus", car: "Car", ferry: "Ferry", walk: "Walk", other: "Other" };
 
-export function TripView({ repo, trip, data, selected, onSelect }: Props) {
+export function TripView({ repo, trip, data, selected, onSelect, onPlanAi }: Props) {
   const { stops, items, legs, reload } = data;
   const [dragStop, setDragStop] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -114,6 +115,7 @@ export function TripView({ repo, trip, data, selected, onSelect }: Props) {
       <div className="mt-3 flex flex-col gap-2">
         {adding && <PlaceSearch onPick={async (p) => { const s = await run(() => repo.addStop(trip.id, p, 2)); if (s) { onSelect(s.id); setAdding(false); } }} />}
         <button type="button" onClick={() => setAdding((a) => !a)} className="btn btn-primary">{adding ? "Cancel" : "Add a stop"}</button>
+        {onPlanAi && <button type="button" onClick={onPlanAi} className="btn">Plan route with AI</button>}
       </div>
     </>
   );
