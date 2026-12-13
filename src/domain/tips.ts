@@ -7,6 +7,8 @@ export interface Tip {
   text: string;
   action: string;
   tab: Tab;
+  /** Stop to expand in the itinerary so the gap is visible. */
+  stopId?: string;
 }
 
 /** One plain, rule-based nudge about the trip (not AI): the first gap found, most important first. */
@@ -17,9 +19,10 @@ export function nextTip(input: { startDate: string; stops: Stop[]; legs: Leg[]; 
       return { text: `How are you getting from ${stops[i - 1].place.name} to ${stops[i].place.name}?`, action: "Set transport", tab: "itinerary" };
     }
   }
-  const empty = tripDays(input.startDate, stops).filter((d) => !items.some((it) => it.date === d.date)).length;
+  const emptyDays = tripDays(input.startDate, stops).filter((d) => !items.some((it) => it.date === d.date));
+  const empty = emptyDays.length;
   if (empty > 0) {
-    return { text: `${empty} ${empty === 1 ? "day has" : "days have"} nothing planned yet.`, action: "Plan the days", tab: "itinerary" };
+    return { text: `${empty} ${empty === 1 ? "day has" : "days have"} nothing planned yet.`, action: "Plan the days", tab: "itinerary", stopId: emptyDays.find((d) => d.stopId)?.stopId ?? undefined };
   }
   const left = packing.filter((p) => !p.checked).length;
   if (left > 0) return { text: `${left} ${left === 1 ? "thing is" : "things are"} still to pack.`, action: "Open packing", tab: "packing" };

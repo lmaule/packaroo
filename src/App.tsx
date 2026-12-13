@@ -77,7 +77,7 @@ export function App({ db }: { db?: Db }) {
           </>
         )}
       </section>
-      {tip && <Assistant tip={tip} onGo={setTab} />}
+      {tip && <Assistant tip={tip} onGo={(t, stopId) => { setTab(t); if (stopId) setSelected(stopId); }} />}
     </main>
   );
 }
