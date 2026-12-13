@@ -3,7 +3,7 @@ import { BOOKING_KINDS, ExtrasRepo } from "../domain/extras";
 import type { Booking, BookingKind } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function BookingsPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
+export function BookingsPanel({ repo, trip, onExtract }: { repo: TripRepo; trip: Trip; onExtract?: () => void }) {
   const [items, setItems] = useState<Booking[]>([]);
   const [kind, setKind] = useState<BookingKind>("stay");
   const [title, setTitle] = useState("");
@@ -56,6 +56,7 @@ export function BookingsPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
         <button type="submit" className="btn btn-primary col-span-2">Add booking</button>
         {error && <p role="alert" className="col-span-2 font-semibold text-accent">{error}</p>}
       </form>
+      {onExtract && <button type="button" onClick={onExtract} className="btn">Add from a confirmation email</button>}
     </section>
   );
 }

@@ -14,6 +14,7 @@ import { useTheme } from "./ui/theme";
 import { TripList } from "./ui/TripList";
 import { TripView } from "./ui/TripView";
 import { useRepo } from "./ui/useRepo";
+import { AiBookingDialog } from "./ui/AiBookingDialog";
 import { AiChatDialog } from "./ui/AiChatDialog";
 import { AiDayDialog } from "./ui/AiDayDialog";
 import { AiImportDialog } from "./ui/AiImportDialog";
@@ -35,6 +36,7 @@ export function App({ db }: { db?: Db }) {
   const [aiPlan, setAiPlan] = useState(false);
   const [aiChat, setAiChat] = useState(false);
   const [aiImport, setAiImport] = useState(false);
+  const [aiBooking, setAiBooking] = useState(false);
   const [aiDay, setAiDay] = useState<{ stop: Stop; date: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const data = useTripData(repo, open);
@@ -60,6 +62,7 @@ export function App({ db }: { db?: Db }) {
   const home = () => {
     setAiChat(false);
     setAiImport(false);
+    setAiBooking(false);
     setOpen(null);
     setSharing(false);
     setSelected(null);
@@ -76,6 +79,7 @@ export function App({ db }: { db?: Db }) {
       {aiDay && repo && open && <AiDayDialog repo={repo} trip={open} stop={aiDay.stop} date={aiDay.date} items={data.items.filter((i) => i.date === aiDay.date)} onDone={data.reload} onClose={() => setAiDay(null)} onNeedKey={() => setSettings(true)} />}
       {aiChat && repo && open && <AiChatDialog repo={repo} trip={open} stops={data.stops} items={data.items} onClose={() => setAiChat(false)} onNeedKey={() => setSettings(true)} />}
       {aiImport && repo && open && <AiImportDialog repo={repo} trip={open} onDone={() => setRemoteVersion((v) => v + 1)} onClose={() => setAiImport(false)} onNeedKey={() => setSettings(true)} />}
+      {aiBooking && repo && open && <AiBookingDialog repo={repo} trip={open} onDone={() => setRemoteVersion((v) => v + 1)} onClose={() => setAiBooking(false)} onNeedKey={() => setSettings(true)} />}
       <section aria-label="Trip planner" className="absolute bottom-6 left-6 top-[84px] flex w-[360px] max-w-[calc(100%-3rem)] flex-col rounded-[20px] bg-panel p-[22px] shadow-card">
         {state.status === "loading" && <p className="text-ink-soft">Opening your trips…</p>}
         {state.status === "error" && <p role="alert" className="text-accent">{state.message}</p>}
@@ -86,7 +90,7 @@ export function App({ db }: { db?: Db }) {
             {tab !== "itinerary" && (
               <div key={remoteVersion} className="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
                 {tab === "ideas" && <IdeasPanel repo={repo} trip={open} days={data.days} onChange={data.reload} onImport={() => (sync.email ? setAiImport(true) : setSettings(true))} />}
-                {tab === "bookings" && <BookingsPanel repo={repo} trip={open} />}
+                {tab === "bookings" && <BookingsPanel repo={repo} trip={open} onExtract={() => (sync.email ? setAiBooking(true) : setSettings(true))} />}
                 {tab === "packing" && <PackingPanel repo={repo} trip={open} onChange={data.reload} />}
                 {tab === "budget" && <BudgetPanel repo={repo} trip={open} />}
               </div>
