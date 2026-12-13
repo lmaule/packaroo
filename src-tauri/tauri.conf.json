@@ -15,6 +15,13 @@
     ],
     "security": { "csp": null }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACED_BY_RELEASE_WORKFLOW",
+      "endpoints": ["https://github.com/lmaule/packaroo/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

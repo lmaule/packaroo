@@ -22,6 +22,7 @@ import { AiPlanDialog } from "./ui/AiPlanDialog";
 import { TodayPanel } from "./ui/TodayPanel";
 import { JournalPanel } from "./ui/JournalPanel";
 import { SettingsDialog } from "./ui/SettingsDialog";
+import { UpdateBanner } from "./updates/UpdateBanner";
 import { ShareDialog } from "./ui/ShareDialog";
 import { useSync } from "./sync/useSync";
 import { useTripData } from "./ui/useTripData";
@@ -75,6 +76,7 @@ export function App({ db }: { db?: Db }) {
     <main className="relative h-screen overflow-hidden bg-land">
       <MapView stops={open ? data.stops : []} selectedId={selected} theme={theme} />
       <Nav title={open?.title ?? null} tab={tab} onTab={setTab} onHome={home} theme={theme} onToggleTheme={toggleTheme} sync={sync} onShare={open && sync.email ? () => setSharing(true) : undefined} onSettings={() => setSettings(true)} />
+      <UpdateBanner />
       {settings && <SettingsDialog signedIn={sync.email !== null} onClose={() => setSettings(false)} onKeyChange={() => {}} repo={repo} trip={open} sync={sync} onRestored={() => { reloadAll.current(); }} />}
       {sharing && open && <ShareDialog sync={sync} trip={open} onClose={() => setSharing(false)} />}
       {aiPlan && repo && open && <AiPlanDialog repo={repo} trip={open} stops={data.stops} onDone={data.reload} onClose={() => setAiPlan(false)} onNeedKey={() => setSettings(true)} />}
