@@ -25,3 +25,31 @@ Packaroo works fully offline with no account. To enable sign-in, sync, invites a
 3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). Release builds read the committed `.env.production`. The anon key is public by design.
 
 How it works: every row has a UUID, an `updated_at` time and a `deleted` flag. The app pushes rows changed since its last upload and pulls rows with a higher server `seq` than it has seen. When two people edit the same row, the later `updated_at` wins (whole row, so clocks should be roughly right). Row-level security limits every trip to its members, and Supabase Realtime tells open apps to pull.
+
+## Releases and auto-update
+
+Installed copies check GitHub Releases at launch and offer "Update and restart" when a newer version exists. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper warn on the first install), but updates are verified with a signing key so only you can publish them.
+
+### One-time setup
+
+1. Generate the key pair on your computer (PowerShell on Windows). Pick a password when asked:
+   ```
+   npx tauri signer generate -w $HOME\.tauri\packaroo.key
+   ```
+   This writes `packaroo.key` (private, never commit or share it) and `packaroo.key.pub` (public). Keep a backup of the private key and password: if you lose them, installed apps can no longer be updated and everyone must reinstall.
+2. In GitHub, open the repo's Settings → Secrets and variables → Actions:
+   - Secrets tab, new repository secret `TAURI_SIGNING_PRIVATE_KEY`: the full contents of `packaroo.key`.
+   - Secrets tab, new repository secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password you chose.
+   - Variables tab, new repository variable `UPDATER_PUBKEY`: the full contents of `packaroo.key.pub`.
+3. In Settings → Actions → General, set Workflow permissions to "Read and write permissions".
+
+### Publishing a version
+
+Push a tag; the version in the tag becomes the app version (it must be higher than the installed one):
+
+```
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The Release workflow builds Windows, macOS and Linux installers, signs the update files and publishes a release with `latest.json`, which installed apps read. The very first release has to be installed by hand from the Releases page; releases made before this feature cannot update themselves.
