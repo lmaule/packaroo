@@ -1,3 +1,4 @@
+import { SlideDelete } from "./SlideDelete";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExtrasRepo, PACKING_DEFAULTS, PACKING_ICONS } from "../domain/extras";
 import type { PackingCategory, PackingIcon as IconName, PackingItem } from "../domain/extras";
@@ -168,13 +169,12 @@ export function PackingPanel({ repo, trip, onChange, version }: { version?: numb
           )}
           <ul className="flex flex-col">
             {inCurrent.map((i) => (
-              <li key={i.id} className="flex min-h-[40px] items-center gap-2 text-sm">
+              <li key={i.id}><SlideDelete label={`Remove ${i.label} from packing`} onDelete={() => act((x) => x.removePacking(i.id))}><div className="flex min-h-[40px] items-center gap-2 text-sm">
                 <label className="flex flex-1 items-center gap-3">
                   <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={i.checked} onChange={(e) => act((x) => x.setPacked(i.id, e.target.checked))} />
                   <span className={i.checked ? "text-ink-soft line-through" : ""}>{i.label}</span>
                 </label>
-                <button type="button" aria-label={`Remove ${i.label} from packing`} onClick={() => act((x) => x.removePacking(i.id))} className="btn btn-quiet">✕</button>
-              </li>
+              </div></SlideDelete></li>
             ))}
           </ul>
           <form onSubmit={addItem} className="mt-1">

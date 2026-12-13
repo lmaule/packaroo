@@ -1,3 +1,4 @@
+import { SlideDelete } from "./SlideDelete";
 import { useCallback, useEffect, useState } from "react";
 import { CURRENCIES, EXPENSE_CATEGORIES, ExtrasRepo, formatMinor, parseAmount, totalsByCategory } from "../domain/extras";
 import type { Expense, ExpenseCategory } from "../domain/extras";
@@ -65,26 +66,29 @@ export function BudgetPanel({ repo, trip, version }: { version?: number; repo: T
       {shown.length > 0 && (
         <ul aria-label="Spending by category">
           {shown.map((c) => (
-            <li key={c} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-              <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-xl text-lg" style={{ background: CATEGORY_STYLE[c].color + "66" }}>{CATEGORY_STYLE[c].icon}</span>
-              <span className="flex-1 font-bold">{CATEGORY_STYLE[c].label}
-                <small className="block text-xs font-semibold text-ink-soft">{percent(c)}% · {counts[c]} {counts[c] === 1 ? "expense" : "expenses"}</small></span>
-              <span className="font-extrabold">{formatMinor(byCategory[c]!, home)}</span>
+            <li key={c} className="border-t border-line py-2 first:border-t-0">
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-xl text-lg" style={{ background: CATEGORY_STYLE[c].color + "66" }}>{CATEGORY_STYLE[c].icon}</span>
+                <span className="flex-1 font-bold">{CATEGORY_STYLE[c].label}
+                  <small className="block text-xs font-semibold text-ink-soft">{percent(c)}% · {counts[c]} {counts[c] === 1 ? "expense" : "expenses"}</small></span>
+                <span className="font-extrabold">{formatMinor(byCategory[c]!, home)}</span>
+              </div>
+              <ul className="mt-1 pl-12">
+                {expenses.filter((x) => x.category === c).map((x) => (
+                  <li key={x.id}>
+                    <SlideDelete label={`Remove expense ${x.description}`} onDelete={async () => { await new ExtrasRepo(repo.db).removeExpense(x.id); load(); }}>
+                      <div className="flex items-center justify-between px-1 py-1.5 text-sm">
+                        <span>{x.description}</span>
+                        <span>{formatMinor(x.amountMinor, x.currency)}</span>
+                      </div>
+                    </SlideDelete>
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>
       )}
-      <ul className="flex flex-col gap-1">
-        {expenses.map((x) => (
-          <li key={x.id} className="flex items-center justify-between text-sm">
-            <span>{x.description} <span className="text-ink-soft">({CATEGORY_STYLE[x.category].label})</span></span>
-            <span className="flex items-center">
-              {formatMinor(x.amountMinor, x.currency)}
-              <button type="button" aria-label={`Remove expense ${x.description}`} onClick={async () => { await new ExtrasRepo(repo.db).removeExpense(x.id); load(); }} className="btn btn-quiet">✕</button>
-            </span>
-          </li>
-        ))}
-      </ul>
       {!formOpen && <button type="button" className="btn btn-primary" onClick={() => setFormOpen(true)}>+ Add expense</button>}
       {formOpen && <form onSubmit={add} className="grid grid-cols-2 gap-2 text-sm">
         <label className="col-span-2 label">Expense

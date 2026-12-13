@@ -1,3 +1,4 @@
+import { SlideDelete } from "./SlideDelete";
 import { useCallback, useEffect, useState } from "react";
 import { BOOKING_KINDS, ExtrasRepo } from "../domain/extras";
 import type { Booking, BookingKind } from "../domain/extras";
@@ -34,12 +35,11 @@ export function BookingsPanel({ repo, trip, onExtract, version }: { version?: nu
       <h2 className="mb-1 text-[22px] font-bold leading-tight">Bookings</h2>
       <ul className="flex flex-col gap-1">
         {items.map((b) => (
-          <li key={b.id} className="flex items-center justify-between text-sm">
+          <li key={b.id}><SlideDelete label={`Remove booking ${b.title}`} onDelete={async () => { await new ExtrasRepo(repo.db).removeBooking(b.id); load(); }}><div className="py-1 text-sm">
             <span>
               <span className="font-semibold">{b.title}</span> <span className="text-ink-soft">{b.kind}{b.date ? ` · ${b.date}` : ""}{b.confirmation ? ` · ${b.confirmation}` : ""}</span>
             </span>
-            <button type="button" aria-label={`Remove booking ${b.title}`} onClick={async () => { await new ExtrasRepo(repo.db).removeBooking(b.id); load(); }} className="btn btn-quiet">✕</button>
-          </li>
+          </div></SlideDelete></li>
         ))}
       </ul>
       <form onSubmit={add} className="grid grid-cols-2 gap-2 text-sm">
