@@ -3,7 +3,9 @@ import { CURRENCIES, EXPENSE_CATEGORIES, ExtrasRepo, formatMinor, parseAmount, t
 import type { Expense, ExpenseCategory } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function BudgetPanel({ repo, trip, version }: { version?: number; repo: TripRepo; trip: Trip }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -12,7 +14,7 @@ export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
   const [category, setCategory] = useState<ExpenseCategory>("food");
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => new ExtrasRepo(repo.db).listExpenses(trip.id).then(setExpenses), [repo, trip.id]);
+  const load = useCallback(() => new ExtrasRepo(repo.db).listExpenses(trip.id).then(setExpenses), [repo, trip.id, version]);
   useEffect(() => {
     load();
   }, [load]);
@@ -41,13 +43,13 @@ export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
       <p className="text-sm">Total spent: <strong>{formatMinor(total, home)}</strong></p>
       {Object.keys(byCategory).length > 0 && (
         <ul className="text-sm text-ink-soft">
-          {EXPENSE_CATEGORIES.filter((c) => byCategory[c]).map((c) => <li key={c}>{c}: {formatMinor(byCategory[c]!, home)}</li>)}
+          {EXPENSE_CATEGORIES.filter((c) => byCategory[c]).map((c) => <li key={c}>{cap(c)}: {formatMinor(byCategory[c]!, home)}</li>)}
         </ul>
       )}
       <ul className="flex flex-col gap-1">
         {expenses.map((x) => (
           <li key={x.id} className="flex items-center justify-between text-sm">
-            <span>{x.description} <span className="text-ink-soft">({x.category})</span></span>
+            <span>{x.description} <span className="text-ink-soft">({cap(x.category)})</span></span>
             <span className="flex items-center">
               {formatMinor(x.amountMinor, x.currency)}
               <button type="button" aria-label={`Remove expense ${x.description}`} onClick={async () => { await new ExtrasRepo(repo.db).removeExpense(x.id); load(); }} className="btn btn-quiet">✕</button>
@@ -69,7 +71,7 @@ export function BudgetPanel({ repo, trip }: { repo: TripRepo; trip: Trip }) {
         )}
         <label className="label">Category
           <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="field">
-            {EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{cap(c)}</option>)}
           </select></label>
         <button type="submit" className="btn btn-primary self-end">Add expense</button>
         {error && <p role="alert" className="col-span-2 font-semibold text-accent">{error}</p>}

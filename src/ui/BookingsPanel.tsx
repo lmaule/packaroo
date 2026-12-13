@@ -3,14 +3,14 @@ import { BOOKING_KINDS, ExtrasRepo } from "../domain/extras";
 import type { Booking, BookingKind } from "../domain/extras";
 import type { Trip, TripRepo } from "../domain/trips";
 
-export function BookingsPanel({ repo, trip, onExtract }: { repo: TripRepo; trip: Trip; onExtract?: () => void }) {
+export function BookingsPanel({ repo, trip, onExtract, version }: { version?: number; repo: TripRepo; trip: Trip; onExtract?: () => void }) {
   const [items, setItems] = useState<Booking[]>([]);
   const [kind, setKind] = useState<BookingKind>("stay");
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => new ExtrasRepo(repo.db).listBookings(trip.id).then(setItems), [repo, trip.id]);
+  const load = useCallback(() => new ExtrasRepo(repo.db).listBookings(trip.id).then(setItems), [repo, trip.id, version]);
   useEffect(() => {
     load();
   }, [load]);

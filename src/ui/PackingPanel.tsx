@@ -21,7 +21,7 @@ function Ring({ done, total, icon }: { done: number; total: number; icon: IconNa
   );
 }
 
-export function PackingPanel({ repo, trip, onChange }: { repo: TripRepo; trip: Trip; onChange?: () => void }) {
+export function PackingPanel({ repo, trip, onChange, version }: { version?: number; repo: TripRepo; trip: Trip; onChange?: () => void }) {
   const [items, setItems] = useState<PackingItem[]>([]);
   const [categories, setCategories] = useState<PackingCategory[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export function PackingPanel({ repo, trip, onChange }: { repo: TripRepo; trip: T
     const [i, c] = await Promise.all([x.listPacking(trip.id), x.listPackingCategories(trip.id)]);
     setItems(i);
     setCategories(c);
-  }, [repo, trip.id]);
+  }, [repo, trip.id, version]);
   useEffect(() => {
     load();
   }, [load]);
