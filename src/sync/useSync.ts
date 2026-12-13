@@ -5,7 +5,6 @@ import { onLocalWrite } from "./changes";
 import { getClient } from "./client";
 import { bindSyncUser, syncOnce } from "./engine";
 import { SupabaseRemote } from "./remote";
-import { refreshMembers } from "./sharing";
 import { SYNC_TABLES } from "./tables";
 
 export type SyncStatus = "off" | "syncing" | "synced" | "error";
@@ -90,8 +89,7 @@ export function useSync(db: Db | null, onRemoteChange: () => void): SyncState {
         if (stopped) return;
         setError(null);
         setStatus("synced");
-        const membersChanged = await refreshMembers(client, db);
-        if (r.pulled > 0 || membersChanged) changed.current();
+        if (r.pulled > 0) changed.current();
       } catch (e) {
         if (stopped) return;
         setError(friendly(e));

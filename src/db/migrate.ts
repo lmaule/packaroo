@@ -101,6 +101,7 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE place ADD COLUMN trip_id TEXT;
    UPDATE place SET trip_id = (SELECT s.trip_id FROM stop s WHERE s.place_id = place.id LIMIT 1);
    CREATE TABLE sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+  // Kept although voting and who-owes-who were removed from the app: databases already at version 6 must not have later migrations skipped.
   // Voting and who-owes-who. `member` is a local cache of who can see each trip (refreshed from the cloud, never pushed).
   `CREATE TABLE idea_vote (
      id TEXT PRIMARY KEY,
