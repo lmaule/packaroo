@@ -13,7 +13,7 @@ export function useRepo(injected?: Db): RepoState {
     let cancelled = false;
     (async () => {
       try {
-        if (!injected && !isTauri()) throw new Error("Waymark stores trips on your computer. Start it with `npm run tauri dev`.");
+        if (!injected && !isTauri()) throw new Error("Packaroo stores trips on your computer. Start it with `npm run tauri dev`.");
         const db = injected ?? (await openTauriDb());
         if (!injected) await migrate(db);
         if (!cancelled) setState({ status: "ready", repo: new TripRepo(withWriteNotify(db)), db });

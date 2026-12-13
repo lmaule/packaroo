@@ -1,11 +1,11 @@
 [package]
-name = "waymark"
+name = "packaroo"
 version = "0.1.0"
 description = "A travel planner with AI itinerary building"
 edition = "2021"
 
 [lib]
-name = "waymark_lib"
+name = "packaroo_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

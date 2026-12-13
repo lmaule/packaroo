@@ -1,4 +1,4 @@
--- Waymark cloud schema. Paste this whole file into the Supabase SQL Editor and run it once, then run 0002 and 0003.
+-- Packaroo cloud schema. Paste this whole file into the Supabase SQL Editor and run it once, then run 0002 and 0003.
 -- Every trip table mirrors the local SQLite table, plus a server-assigned `seq` that clients use to pull changes.
 
 create sequence if not exists change_seq;

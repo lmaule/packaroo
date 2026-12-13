@@ -40,7 +40,7 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: "Start a trip" }));
     expect(await screen.findByRole("heading", { name: "Lisbon long weekend" })).toBeInTheDocument();
     expect(screen.getByText(/Add a city to start building/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Waymark" }));
+    await user.click(screen.getByRole("button", { name: "Packaroo" }));
     await waitFor(() => expect(screen.getByRole("button", { name: /Lisbon long weekend/ })).toBeInTheDocument());
   });
 
