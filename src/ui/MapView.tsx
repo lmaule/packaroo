@@ -14,6 +14,7 @@ export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedI
   const el = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
+  const fitted = useRef("");
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -21,11 +22,13 @@ export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedI
     loadStyle(theme, ctl.signal).then((style) => {
       if (ctl.signal.aborted || !el.current) return;
       created = new maplibregl.Map({ container: el.current, style, center: [10, 30], zoom: 1.6, attributionControl: { compact: true } });
+      created.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
       created.on("load", () => setMap(created));
     });
     return () => {
       ctl.abort();
       setMap(null);
+      fitted.current = "";
       created?.remove();
     };
   }, [theme]);
@@ -56,7 +59,10 @@ export function MapView({ stops, selectedId, theme }: { stops: Stop[]; selectedI
         paint: { "line-color": "#3F7D58", "line-width": 3, "line-dasharray": [1, 2] },
       });
     }
-    if (coords.length > 0) {
+    // Refit only when the stops themselves change, so a zoom or pan is not undone by selecting a stop or a sync reload.
+    const fitKey = coords.join(";");
+    if (coords.length > 0 && fitKey !== fitted.current) {
+      fitted.current = fitKey;
       const b = coords.reduce((acc, c) => acc.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
       map.fitBounds(b, { padding: { top: 100, bottom: 100, left: 460, right: 100 }, maxZoom: 9, duration: 600 });
     }
