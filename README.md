@@ -24,6 +24,22 @@ Plan the route, pack the bag, keep the budget, and enjoy the trip, all in one ca
 
 Trips are easier when everything lives in one place. Packaroo gives you a full-screen map, a clean itinerary, and friendly helpers for the boring parts, so you can spend your energy looking forward to the adventure. It works fully offline with no account, and sign-in unlocks syncing and sharing with your travel crew.
 
+## 📸 A peek inside
+
+<div align="center">
+
+| Itinerary | Packing |
+|:---:|:---:|
+| <img src="docs/screenshots/itinerary-light.png" alt="Itinerary tab in the light theme" width="420" /> | <img src="docs/screenshots/packing-light.png" alt="Packing tab in the light theme" width="420" /> |
+| **Budget** | **Today (dark theme)** |
+| <img src="docs/screenshots/budget-light.png" alt="Budget tab in the light theme" width="420" /> | <img src="docs/screenshots/today-dark.png" alt="Today tab in the dark theme" width="420" /> |
+
+<sub>Shown with sample trip data. The map basemap is not loaded in these captures.</sub>
+
+</div>
+
+---
+
 ## 🧭 Features
 
 ### 🗺️ Trip planner
