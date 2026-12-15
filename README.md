@@ -1,55 +1,129 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="Packaroo logo: a green suitcase with kangaroo ears" width="120" height="120" />
+
 # Packaroo
 
-A desktop travel planner with AI itinerary building. Built with Tauri 2, React and TypeScript.
-Targets Windows, macOS and Linux; iOS and Android come in version 2.
+### Your cosy, clever travel companion 🦘🧳
 
-## Develop
+Plan the route, pack the bag, keep the budget, and enjoy the trip, all in one calm desktop app.
 
-Requirements: Node 22, Rust (stable), and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
+![Windows](https://img.shields.io/badge/Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-000000?style=for-the-badge&logo=apple&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![AI](https://img.shields.io/badge/Powered_by-Claude-3F7D58?style=for-the-badge)
+![Offline first](https://img.shields.io/badge/Offline-first-2F6B4F?style=for-the-badge)
 
-```
+**🗺️ Plan** · **🤖 AI itinerary** · **🧳 Pack** · **💸 Budget** · **📍 On the trip**
+
+</div>
+
+---
+
+## ✨ Why Packaroo?
+
+Trips are easier when everything lives in one place. Packaroo gives you a full-screen map, a clean itinerary, and friendly helpers for the boring parts, so you can spend your energy looking forward to the adventure. It works fully offline with no account, and sign-in unlocks syncing and sharing with your travel crew.
+
+## 🧭 Features
+
+### 🗺️ Trip planner
+
+| | |
+|---|---|
+| 📍 **Map-first planning** | Search any place and add it as a stop on a full-screen map. |
+| 🗓️ **Day-by-day itinerary** | Nights per stop, dated days, and plans for each day. |
+| 🚆 **Getting around** | Record how you travel between stops. |
+| ✋ **Drag and drop** | Reorder stops and plans by dragging. |
+| 🔀 **Smart route order** | One click to suggest a stop order that shortens the distance. |
+| 💡 **Ideas board** | Save places you might visit, and vote on favourites together. |
+| 🎟️ **Bookings** | Keep flights, stays and tickets with their details together. |
+| 🔔 **Gentle nudges** | Tips that point out missing transport, empty days or unpacked items. |
+
+### 🤖 AI assistant (bring your own Claude key)
+
+| | |
+|---|---|
+| 🪄 **Itinerary builder** | Describe your dream trip and get a suggested route with nights per stop. |
+| 🌅 **Plan a day** | Ask for activities near a stop, then add the ones you like. |
+| 📧 **Booking from email** | Paste a confirmation email and Packaroo fills in the booking. |
+| 📋 **Import places** | Paste an article or list and turn the places mentioned into stops. |
+| 💬 **Trip chat** | Ask questions about your own trip and get practical suggestions. |
+
+Your API key stays on your computer, and AI is entirely optional.
+
+### 🧳 Packing
+
+- 🗂️ **Categorised lists** for Clothing, Toiletries, Essentials, Electronics, Health and Extras, ready to go.
+- ⭕ **Progress rings** show how much of each category is packed.
+- ➕ **Make it yours** with custom categories, and delete any category or item you don't need.
+
+### 💸 Budget
+
+- 💶 **Spend in any currency** with 25 currencies and your own exchange rate, converted to your home currency.
+- 🏷️ **Categories** for stay, transport, food, activities, shopping and other.
+- 🤝 **Who owes who** keeps shared costs fair between travellers.
+
+### 📍 On the trip
+
+| | |
+|---|---|
+| 📆 **Today** | Today's plans in order, with the next one highlighted. |
+| ✅ **Tick things off** | Mark plans as done as you go. |
+| 📔 **Journal** | A daily diary with photos that stays with you. |
+
+### ☁️ Sign-in, sync and sharing
+
+- 🔐 **Optional accounts** with email and password.
+- 🔄 **Sync across devices** and keep working offline.
+- 👨‍👩‍👧 **Invite family and friends** by email to plan together.
+- ⚡ **Live updates** when someone else makes a change.
+
+### 🎨 Look and feel
+
+- 🌿 **Eucalyptus-green design** with floating glass panels over the map.
+- 🌗 **Light and dark themes**, remembered between visits.
+- 🔤 **Friendly typography** that stays easy to read.
+
+### 📤 Take it with you
+
+- 🖨️ **Printable itinerary** you can save as a PDF.
+- 📅 **Calendar export** (.ics) for your phone or computer calendar.
+- 💾 **Backup and restore** so your trips are always safe.
+
+### 🔄 Always up to date
+
+Packaroo checks for new versions when it opens and offers **Update and restart** when one is ready. Updates are cryptographically verified.
+
+---
+
+## 🖥️ Platforms
+
+| Windows | macOS | Linux | iOS | Android |
+|:---:|:---:|:---:|:---:|:---:|
+| ✅ | ✅ | ✅ | 🔜 v2 | 🔜 v2 |
+
+Download the latest installer from the [Releases page](https://github.com/lmaule/packaroo/releases).
+
+---
+
+<details>
+<summary><b>🛠️ For developers</b></summary>
+
+<br />
+
+Packaroo is built with Tauri 2, React and TypeScript. Quick start (Node 22, Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)):
+
+```sh
 npm install
-npm run tauri dev     # run the desktop app
-npm test              # unit tests
-npm run build         # type-check and build the web UI
+npm run tauri dev
 ```
 
-CI builds unsigned installers for all three systems on every push to `main` and on pull requests.
+Setup for cloud sync, releases and auto-update is in the [developer guide](docs/DEVELOPMENT.md).
 
-## Cloud sync and sharing (optional)
+</details>
 
-Packaroo works fully offline with no account. To enable sign-in, sync, invites and live updates:
+<div align="center">
 
-1. Create a free [Supabase](https://supabase.com) project. In Authentication → Providers → Email, turn off "Confirm email".
-2. Run each file in `supabase/migrations/` once, in order, in the SQL Editor (0001 to 0005), then `notify pgrst, 'reload schema';`.
-3. Copy `.env.example` to `.env` and fill in the project URL and anon key (Settings → API). Release builds read the committed `.env.production`. The anon key is public by design.
+Made with 💚 for happy travels.
 
-How it works: every row has a UUID, an `updated_at` time and a `deleted` flag. The app pushes rows changed since its last upload and pulls rows with a higher server `seq` than it has seen. When two people edit the same row, the later `updated_at` wins (whole row, so clocks should be roughly right). Row-level security limits every trip to its members, and Supabase Realtime tells open apps to pull.
-
-## Releases and auto-update
-
-Installed copies check GitHub Releases at launch and offer "Update and restart" when a newer version exists. Installers are unsigned (Windows SmartScreen and macOS Gatekeeper warn on the first install), but updates are verified with a signing key so only you can publish them.
-
-### One-time setup
-
-1. Generate the key pair on your computer (PowerShell on Windows). Pick a password when asked:
-   ```
-   npx tauri signer generate -w $HOME\.tauri\packaroo.key
-   ```
-   This writes `packaroo.key` (private, never commit or share it) and `packaroo.key.pub` (public). Keep a backup of the private key and password: if you lose them, installed apps can no longer be updated and everyone must reinstall.
-2. In GitHub, open the repo's Settings → Secrets and variables → Actions:
-   - Secrets tab, new repository secret `TAURI_SIGNING_PRIVATE_KEY`: the full contents of `packaroo.key`.
-   - Secrets tab, new repository secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: the password you chose.
-   - Variables tab, new repository variable `UPDATER_PUBKEY`: the full contents of `packaroo.key.pub`.
-3. In Settings → Actions → General, set Workflow permissions to "Read and write permissions".
-
-### Publishing a version
-
-Push a tag; the version in the tag becomes the app version (it must be higher than the installed one):
-
-```
-git tag v0.2.0
-git push origin v0.2.0
-```
-
-The Release workflow builds Windows, macOS and Linux installers, signs the update files and publishes a release with `latest.json`, which installed apps read. The very first release has to be installed by hand from the Releases page; releases made before this feature cannot update themselves.
+</div>
